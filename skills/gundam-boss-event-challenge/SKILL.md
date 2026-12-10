@@ -1,6 +1,6 @@
 ---
 name: gundam-boss-event-challenge
-description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來列表指定敵人（玩家輸入 1–4，冇輸入就揀第一個）用 Auto 逐關打 CHALLENGE，最多 20 關，打輸就停低報告；當玩家呼叫 /gundam-boss-event-challenge、$gundam-boss-event-challenge 或要求做呢個流程時使用。
+description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來列表指定敵人（玩家輸入 1–4，冇輸入就揀第一個）用 Auto 逐關打 CHALLENGE，最多 20 關，打輸就停低報告；開 skill 時已經喺強敵襲来ステージセレクト頁就直接喺嗰頁開打；當玩家呼叫 /gundam-boss-event-challenge、$gundam-boss-event-challenge 或要求做呢個流程時使用。
 ---
 
 # 強敵襲來 CHALLENGE 連戰
@@ -17,6 +17,8 @@ description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來列表指定敵
 - 唔好按時間連撳。
 
 ## 步驟
+
+開始前先截圖。如果畫面已經係強敵襲来某個敵人嘅「ステージセレクト」頁（有 CHALLENGE 欄同「挑戦」），就唔使做第 1、2 步，直接喺呢頁由第 3 步開打：沿用頁面顯示嘅敵人，記低佢個名；呢個情況下玩家輸入嘅 1–4 唔再用嚟揀敵人。其他畫面就由第 1 步開始。
 
 1. 前往「ステージ → EVENT」，喺左邊活動列表揀「強敵襲來」（唔一定排第一），再按「イベントへ」。
 2. 玩家喺指令後面輸入 1、2、3 或 4，就揀列表第幾個敵人；冇輸入或者輸入唔係 1–4，就揀第一個。敵人頭像沿弧形由左至右排，由左邊數起。撳完核對中間顯示嘅敵人名稱，再按「ステージ選択」。嗰個位置冇敵人就停低報告，唔好改揀其他敵人。

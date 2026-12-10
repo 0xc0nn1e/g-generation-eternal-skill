@@ -1,6 +1,6 @@
 ---
-name: gundam-new-event
-description: 喺 BlueStacks 以 Auto 由頭通關 G Generation Eternal 活動列表第一個活動嘅所有活動關卡，包括 HARD。當玩家叫 /gundam-new-event、$gundam-new-event 或要求打通新活動時使用。
+name: gundam-event-new
+description: 喺 BlueStacks 以 Auto 由頭通關 G Generation Eternal 活動列表第一個活動嘅所有活動關卡，包括 HARD。當玩家叫 /gundam-event-new、$gundam-event-new 或要求打通新活動時使用。
 ---
 
 # Gundam 新活動通關

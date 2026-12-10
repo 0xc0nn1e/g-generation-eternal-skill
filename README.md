@@ -17,12 +17,13 @@ BlueStacks Air 上の『SDガンダム ジージェネレーション エター�
 
 | コマンド | 内容 |
 | --- | --- |
-| `/gundam-daily-task` | デイリーミッション 6 件と 50 ダイヤ受取、UPGRADE STAGES のまとめてスキップ、キャラリクエスト 3 件 |
-| `/gundam-new-event` | イベント一覧の先頭イベントのステージを HARD まで Auto で順にクリア |
+| `/gundam-daily-task` | デイリーミッション 6 件と 50 ダイヤ受取、UPGRADE STAGES のまとめてスキップ、キャラリクエスト 3 件、プレゼントの受取 |
+| `/gundam-event-new` | イベント一覧の先頭イベントのステージを HARD まで Auto で順にクリア |
 | `/gundam-event-clearap` | 先頭イベントの HARD 直前の NORMAL ステージを手持ち AP でスキップ |
 | `/gundam-boss-event-clearap` | 強敵襲来の先頭の敵を EXPERT で 6 回スキップ |
 | `/gundam-boss-event-challenge` | 強敵襲来の敵（`1`〜`4` で指定、省略時は先頭）の CHALLENGE を Auto で最大 Lv20 まで順に挑戦し、負けたら報告 |
 | `/gundam-task-clear` | キャラリクエスト 3 件を受注・納品・報告 |
+| `/gundam-robot-develop` | 開いている開発経路図の未開発ユニットを全部開発（必要なら LV 上げや前の未所持ユニットを先に開発）し、完了後に右上の報酬 4 つを受取 |
 
 `$gundam-daily-task` のように `$` でも呼び出せます。手順は `skills/<スキル名>/SKILL.md`（広東語）にあります。
 
@@ -51,12 +52,13 @@ BlueStacks Air 上の『SDガンダム ジージェネレーション エター�
 
 | 指令 | 做咩 |
 | --- | --- |
-| `/gundam-daily-task` | 每日六個任務同領 50 石、UPGRADE STAGES まとめてスキップ、三個キャラリクエスト |
-| `/gundam-new-event` | 用 Auto 由頭打通活動列表第一個活動，包括 HARD |
+| `/gundam-daily-task` | 每日六個任務同領 50 石、UPGRADE STAGES まとめてスキップ、三個キャラリクエスト、收晒プレゼント禮物 |
+| `/gundam-event-new` | 用 Auto 由頭打通活動列表第一個活動，包括 HARD |
 | `/gundam-event-clearap` | 用手上 AP スキップ第一個活動 HARD 前最後一個 NORMAL 關 |
 | `/gundam-boss-event-clearap` | 強敵襲來列表第一個敵人，EXPERT スキップ六次 |
 | `/gundam-boss-event-challenge` | 強敵襲來指定敵人（加 `1`–`4` 揀第幾個，冇就第一個）用 Auto 逐關打 CHALLENGE，最多 20 關，輸咗就報告 |
 | `/gundam-task-clear` | 接晒、交晒三個キャラリクエスト同領報酬 |
+| `/gundam-robot-develop` | 將已經打開嘅開發經路圖入面未開發嘅機逐部開發晒（有需要就升 LV 或者先造前面未所持嘅機），完成後領右上方 4 個禮物 |
 
 亦可以用 `$`，例如 `$gundam-daily-task`。詳細步驟喺 `skills/<skill 名>/SKILL.md`。
 
