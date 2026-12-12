@@ -1,73 +1,119 @@
-# G Generation Eternal スキル集
+# G Generation Eternal Skills
 
-[日本語](#日本語) | [廣東話](#廣東話)
+**日本語** · [廣東話](README.zh-HK.md)　｜　[はじめ方](#はじめ方) · [日課と開発](#日課と開発) · [イベントと強敵襲来](#イベントと強敵襲来) · [動画攻略](#動画攻略)
 
-## 日本語
+『SDガンダム ジージェネレーション エターナル』日本版を、Mac の BlueStacks Air で遊ぶための非公式スキル集です。Codex にキャラリクエストを3件だけ任せたり、YouTube の攻略動画から手順を記録して、自分の編成で再現したりできます。
 
-BlueStacks Air 上の『SDガンダム ジージェネレーション エターナル』（日本版）で、日課やイベントを進めるための AI エージェント向けスキル集です。エージェントはローカル ADB で画面を確認しながら操作します。
+| 出撃前 · V2ガンダムとネティクス | 4ターン目にクリア · 10,578点で星3 |
+| :--- | :--- |
+| [![フリー部隊の1枠目にV2ガンダム、3枠目にネティクスを配置した出撃準備画面](screenshot/missing-link-team.png)](screenshot/missing-link-team.png) | [![総力戦HARD-3のリザルト。敵29機を撃墜し、味方2機とも生還](screenshot/missing-link-score.png)](screenshot/missing-link-score.png) |
 
-### 前提
+**実戦例**　MISSING LINK 後半「[SPECIAL] 総力戦HARD-3」で、[攻略動画](https://www.youtube.com/watch?v=CR8UiXZS4qs)の手順を AUTO オフで再現しました。消費は10 AP。3ターン目に V2 が防御を選び、ネティクスが支援反撃した場面も[実戦記録（広東語）](memory/method.md)に残しています。
 
-- macOS の BlueStacks Air にゲームをインストール済み
-- BlueStacks のローカル ADB を有効化（`127.0.0.1:5555`）。リモート ADB は使わない
-- ADB：`/Applications/BlueStacks.app/Contents/MacOS/hd-adb`
-- 画面は 1920 × 1080 横向きで動作を確認済み
+## はじめ方
 
-### スキル
+Mac のターミナルでリポジトリを取得し、フォルダに移動します。
 
-| コマンド | 内容 |
+```sh
+git clone https://github.com/0xc0nn1e/g-generation-eternal-skill.git
+cd g-generation-eternal-skill
+```
+
+Codex でこのフォルダを開きます。プロジェクトを信頼する前に、[実行ルール](.codex/rules/ggen.rules)と[操作ツール](scripts/ggen)を確認してください。ルールが有効になると、タップなど7種類の操作が個別の承認なしで実行できます。
+
+**動画の記録だけなら**、Chrome を操作できる拡張機能を用意して[動画攻略](#動画攻略)へ進んでください。ゲームを起動する必要はありません。
+
+**ゲームを操作する場合**は、まず画面の読み取りだけを試せます。
+
+1. BlueStacks Air で日本版を起動し、ローカル ADB（`127.0.0.1:5555`）を有効にします。動作確認した画面は横向きの 1920 × 1080 です。共通ツールは macOS の Python 3、Swift コンパイラ、Vision を使います。
+2. 同じターミナルで次のコマンドを実行します。初回は画面処理ツールをビルドします。
+
+   ```sh
+   ./scripts/ggen see gundam-task-clear && open .ggen/view.png
+   ```
+
+   **今のゲーム画面が表示されれば接続成功です。** `see` は画面を読み取るだけで、タップも AP 消費もありません。
+
+> [!IMPORTANT]
+> ここからは**実際のアカウント**を操作します。AP、CAPITAL、強化素材を消費したり、ユニットを納品したりすることがあります。ダイヤ、課金、回復アイテム、貴重な機体や最後の1機が必要な場合は、先に確認します。ロック中または限界突破が星3の機体は納品しません。
+
+最初はキャラリクエストだけを進める `$gundam-task-clear` がおすすめです。**Codex のチャット欄**に入力してください。Claude Code では `/gundam-task-clear` のように、以下の表の `$` を `/` に置き換えます。リンク先の手順書は広東語です。
+
+## 日課と開発
+
+| コマンド | 実行内容 |
 | --- | --- |
-| `/gundam-daily-task` | デイリーミッション 6 件と 50 ダイヤ受取、UPGRADE STAGES のまとめてスキップ、キャラリクエスト 3 件、プレゼントの受取 |
-| `/gundam-event-new` | イベント一覧の先頭イベントのステージを HARD まで Auto で順にクリア |
-| `/gundam-event-clearap` | 先頭イベントの HARD 直前の NORMAL ステージを手持ち AP でスキップ |
-| `/gundam-boss-event-clearap` | 強敵襲来の先頭の敵を EXPERT で 6 回スキップ |
-| `/gundam-boss-event-challenge` | 強敵襲来の敵（`1`〜`4` で指定、省略時は先頭）の CHALLENGE を Auto で最大 Lv20 まで順に挑戦し、負けたら報告 |
-| `/gundam-task-clear` | キャラリクエスト 3 件を受注・納品・報告 |
-| `/gundam-robot-develop` | 開いている開発経路図の未開発ユニットを全部開発（必要なら LV 上げや前の未所持ユニットを先に開発）し、完了後に右上の報酬 4 つを受取 |
+| [`$gundam-task-clear`](skills/gundam-task-clear/SKILL.md) | キャラリクエストを最大3件受注し、納品・報告・報酬受取まで進めます。 |
+| [`$gundam-daily-task`](skills/gundam-daily-task/SKILL.md) | デイリー6件を達成してダイヤ50個とイベントミッションの報酬を受け取り、UPGRADE STAGES の一括スキップ、キャラリクエスト3件、プレゼント受取を順に行います。 |
+| [`$gundam-robot-develop`](skills/gundam-robot-develop/SKILL.md) | **先に目的の開発経路図を開いてください。** 前提機体の開発とレベル上げを進め、100%になったら報酬4つを受け取ります。 |
 
-`$gundam-daily-task` のように `$` でも呼び出せます。手順は `skills/<スキル名>/SKILL.md`（広東語）にあります。
+| キャラリクエスト | 開発経路図 |
+| :--- | :--- |
+| [![グエルの依頼。水星の魔女の機体に強化データを5個使う条件が表示されている](screenshot/character-request.png)](screenshot/character-request.png) | [![地球連邦の開発経路図。登録状況100%で報酬4つにチェックが付いている](screenshot/development-map.png)](screenshot/development-map.png) |
+| この依頼では対象シリーズと必要数を確認し、強化データを5個選びます。 | 左下のマップで未開発機を探し、右上で報酬の受取状況を確認します。 |
 
-### 方針
+日課にはキャラリクエストも含まれます。両方を続けて依頼する必要はありません。Vガンダムの最後の3ステージは、50 AP の条件を満たした後も当日分の残り回数を使います。
 
-- ダイヤ、課金、補充アイテムは使わない。CAPITAL と一般素材のみ使う
-- ロック中のユニットと覚醒 3 つ星のユニットは納品しない
-- 操作前に画面を確認し、結果も画面で確認する
+## イベントと強敵襲来
 
-### リポジトリ
-
-スクリーンショット（`*.png`）は `.gitignore` で除外しています。
-
-## 廣東話
-
-呢個係俾 AI agent 用嘅 skill 集，喺 BlueStacks Air 玩日版《SDガンダム ジージェネレーション エターナル》，幫手做日課同活動。Agent 會經本機 ADB 睇住畫面操作。
-
-### 要準備
-
-- macOS 嘅 BlueStacks Air 已經裝咗遊戲
-- 開咗 BlueStacks 本機 ADB（`127.0.0.1:5555`），唔使開遙距 ADB
-- ADB：`/Applications/BlueStacks.app/Contents/MacOS/hd-adb`
-- 已經喺 1920 × 1080 橫向畫面試過
-
-### Skill
-
-| 指令 | 做咩 |
+| コマンド | 対象と進め方 |
 | --- | --- |
-| `/gundam-daily-task` | 每日六個任務同領 50 石、UPGRADE STAGES まとめてスキップ、三個キャラリクエスト、收晒プレゼント禮物 |
-| `/gundam-event-new` | 用 Auto 由頭打通活動列表第一個活動，包括 HARD |
-| `/gundam-event-clearap` | 用手上 AP スキップ第一個活動 HARD 前最後一個 NORMAL 關 |
-| `/gundam-boss-event-clearap` | 強敵襲來列表第一個敵人，EXPERT スキップ六次 |
-| `/gundam-boss-event-challenge` | 強敵襲來指定敵人（加 `1`–`4` 揀第幾個，冇就第一個）用 Auto 逐關打 CHALLENGE，最多 20 關，輸咗就報告 |
-| `/gundam-task-clear` | 接晒、交晒三個キャラリクエスト同領報酬 |
-| `/gundam-robot-develop` | 將已經打開嘅開發經路圖入面未開發嘅機逐部開發晒（有需要就升 LV 或者先造前面未所持嘅機），完成後領右上方 4 個禮物 |
+| [`$gundam-event-new`](skills/gundam-event-new/SKILL.md) | 一覧の先頭イベントで、未クリアのステージを SPECIAL HARD まで AUTO で進めます。シリーズ部隊は自動編成し、フリー部隊は維持します。 |
+| [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 先頭のイベントが「大規模攻略戦」なら2番目、それ以外は先頭を選びます。HARD 直前の NORMAL を**手持ち AP で可能な限り**スキップします。 |
+| [`$gundam-boss-event-clearap`](skills/gundam-boss-event-clearap/SKILL.md) | 強敵襲来の先頭の敵を EXPERT で最大6回スキップします。回数は全敵で共通です。 |
+| [`$gundam-boss-event-challenge 3`](skills/gundam-boss-event-challenge/SKILL.md) | 左から3体目に挑戦します。番号は `1`〜`4`。省略時は開いている敵のステージセレクトを使い、それ以外では先頭の敵を選びます。 |
 
-亦可以用 `$`，例如 `$gundam-daily-task`。詳細步驟喺 `skills/<skill 名>/SKILL.md`。
+| イベントのスキップ | 強敵襲来の難易度選択 |
+| :--- | :--- |
+| [![呪いの終焉のスキップに必要な10 APに対して残り8 AP](screenshot/event-stages.png)](screenshot/event-stages.png) | [![強敵襲来のステージセレクト。CHALLENGEはLv18、EXPERTはスキップ残り0回](screenshot/boss-challenge.png)](screenshot/boss-challenge.png) |
+| この例では残り8 AP、必要量は10 AP。ここで止まり、AP は補充しません。 | 表示中の Lv18 が次の対象とは限りません。難易度設定で初回報酬とクリア状況を調べます。 |
 
-### 原則
+CHALLENGE では、初挑戦の敵は Lv12 から始め、負けたら Lv10、Lv5 の順に試します。挑戦済みの敵は、初回報酬にダイヤがある未クリアの最低レベルから。勝利後は次のダイヤ報酬まで進み、敗北または対象がなくなった時点で終了します。
 
-- 唔用鑽石、真錢或者補充道具，只用 CAPITAL 同普通素材
-- 唔交鎖咗嘅機，亦唔交三星覺醒嘅機
-- 操作前先睇畫面，做完再睇畫面核實
+## 動画攻略
 
-### Repo
+以下はチャットに入力する例です。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目のコマンドの GameID を差し替えてください。
 
-截圖（`*.png`）已經用 `.gitignore` 排除咗，唔會入 Git。
+**1．[動画から記録する](skills/gundam-youtube-record/SKILL.md)**　Chrome で動画を確認し、実際に攻撃・待機した場面を[手順](memory/method.md)に記録します。[パイロット](memory/pilot.md)と[機体・OP](memory/robot.md)のメモも更新します。ゲームには触れません。
+
+```text
+/gundam-youtube-record https://www.youtube.com/watch?v=CR8UiXZS4qs
+```
+
+**2．[ゲームで再現する](skills/gundam-youtube-follow/SKILL.md)**　動画 ID がそのまま GameID です。冒頭の例は記録済みです。イベント開催中で対象ステージを選べる場合は、部隊を準備してこの手順から試せます。
+
+```text
+/gundam-youtube-follow CR8UiXZS4qs
+```
+
+敵のターンも AUTO を切り、記録に沿って反撃や支援を選びます。記録どおりに動けなくなったら、その場で止まり、どの行動ができないかを報告します。命中やダメージによって結果は変わります。
+
+## 困ったとき
+
+<details>
+<summary>スキルが候補に出ない</summary>
+
+チャットで手順ファイルを指定できます。例えば「`skills/gundam-task-clear/SKILL.md` を読んで、キャラリクエストを3件進めて」と依頼します。動画関連はコマンドに `skills/gundam-youtube-record/SKILL.md` または `skills/gundam-youtube-follow/SKILL.md` を添えてください。
+
+</details>
+
+<details>
+<summary>ゲーム画面を読み取れない</summary>
+
+BlueStacks Air とローカル ADB を確認し、ターミナルで接続し直します。`devices` に `127.0.0.1:5555` が `device` と表示されたら、もう一度 `see` を試してください。
+
+```sh
+/Applications/BlueStacks.app/Contents/MacOS/hd-adb connect 127.0.0.1:5555
+/Applications/BlueStacks.app/Contents/MacOS/hd-adb devices
+```
+
+</details>
+
+<details>
+<summary>途中で止まったときはどこから再開する？</summary>
+
+`./scripts/ggen status gundam-task-clear` で最後に保存した進捗を確認できます。新しいチャットで同じコマンドに「画面と保存済みの進捗を確認して、残りだけ続けて」と添えてください。納品や出撃の直後は特に、結果を確認してから再開します。
+
+画面と操作ログは Git 管理外の `.ggen/` に保存します。公開用の画像は [screenshot/](screenshot/)、動画の攻略メモは [memory/](memory/) にあります。
+
+</details>

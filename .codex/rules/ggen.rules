@@ -1,0 +1,27 @@
+# Local BlueStacks commands only. Frame IDs and coordinates change after every action.
+# Keep offline crop, status and mark inside the sandbox.
+prefix_rule(
+    pattern = ["./scripts/ggen", ["see", "tap", "hold", "swipe", "flow", "five", "watch"]],
+    decision = "allow",
+    justification = "Use the project helper to inspect and operate the local BlueStacks game.",
+    match = [
+        "./scripts/ggen tap 2589e243 1245 1030",
+        "./scripts/ggen tap 819c78f0 1250 400",
+        "./scripts/ggen tap 0123abcd 1150 995 --strict --dialog",
+        "./scripts/ggen see gundam-task-clear",
+        "./scripts/ggen hold 0123abcd 570 580 1200",
+        "./scripts/ggen swipe 0123abcd 200 700 200 300 400",
+        "./scripts/ggen flow 0123abcd receipt",
+        "./scripts/ggen five 0123abcd",
+        "./scripts/ggen watch 0123abcd --seconds 30",
+    ],
+    not_match = [
+        "./scripts/ggen",
+        "./scripts/ggen crop 0123abcd 0 0 50 50",
+        "./scripts/ggen mark gundam-task-clear done",
+        "./scripts/ggen status gundam-task-clear",
+        "./scripts/ggen tap-other 0123abcd 1 2",
+        "python3 ./scripts/ggen tap 0123abcd 1 2",
+        "./scripts/other tap 0123abcd 1 2",
+    ],
+)

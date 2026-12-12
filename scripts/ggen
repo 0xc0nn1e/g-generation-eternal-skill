@@ -1,0 +1,357 @@
+#!/usr/bin/python3
+"""One inspected action per invocation, with bounded local UI checks on macOS."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+from ggen_ui import advance, loading, materials, prompt, similar
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / ".ggen"
+DEVICE = "127.0.0.1:5555"
+ADB = "/Applications/BlueStacks.app/Contents/MacOS/hd-adb"
+GAME = ("task-clear", "daily-task", "robot-develop", "event-clearap", "event-new",
+        "boss-event-challenge", "boss-event-clearap", "youtube-follow")
+SKILLS = ["gundam-" + x for x in GAME]
+REQUESTS = {"gundam-task-clear", "gundam-daily-task"}
+AUTO = {"gundam-event-new", "gundam-boss-event-challenge"}
+VIDEO = "gundam-youtube-record"
+
+
+def run(*args, timeout=10):
+    env = os.environ.copy()
+    for key in ("ADB_SERVER_SOCKET", "ANDROID_ADB_SERVER_ADDRESS", "ANDROID_ADB_SERVER_PORT"):
+        env.pop(key, None)
+    return subprocess.run(args, check=True, stdout=subprocess.PIPE, timeout=timeout, env=env).stdout
+
+
+def native(*args):
+    source = ROOT / "scripts/screen.swift"
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
+    binary = DATA / ("screen-" + digest)
+    if not binary.exists():
+        with tempfile.TemporaryDirectory(dir=DATA) as work:
+            output = Path(work) / "screen"
+            run("/usr/bin/swiftc", "-module-cache-path", DATA / "modules",
+                source, "-o", output, timeout=120)
+            output.replace(binary)
+    timeout = {"scan": 1.5, "ocr": 6}.get(args[0], 10)
+    return json.loads(run(binary, *map(str, args), timeout=timeout))
+
+
+def write_json(path, value):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False))
+    tmp.replace(path)
+
+
+def now():
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def event(**values):
+    with (DATA / "steps.jsonl").open("a") as out:
+        print(json.dumps({"at": now(), **values}, ensure_ascii=False), file=out)
+
+
+def verify_device():
+    if not any(line.split()[:2] == [DEVICE, "device"]
+               for line in run(ADB, "devices").decode().splitlines()):
+        raise RuntimeError("Check local ADB connection to " + DEVICE)
+
+
+def screenshot(path):
+    raw = run(ADB, "-s", DEVICE, "exec-out", "screencap", "-p")
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n") or not raw.endswith(b"IEND\xaeB\x60\x82"):
+        raise RuntimeError("Incomplete screencap")
+    path.write_bytes(raw)
+    return native("sample", path)
+
+
+def recognize(path, fast=False):
+    try:
+        return native("scan" if fast else "ocr", path)["words"]
+    except (subprocess.SubprocessError, ValueError, OSError):
+        print("OCR unavailable. Inspect the returned screen.", file=sys.stderr)
+        return None
+
+
+def within(frame, x, y):
+    return 0 <= x < frame["width"] and 0 <= y < frame["height"]
+
+
+def checked_input(frame, args):
+    if frame["width"] <= frame["height"]:
+        raise ValueError("Check screen orientation")
+    x, y = args.x, args.y
+    if not within(frame, x, y):
+        raise ValueError("Point outside native screenshot")
+    if args.cmd == "tap":
+        return ["tap", x, y]
+    x2, y2 = (x, y) if args.cmd == "hold" else (args.x2, args.y2)
+    if not within(frame, x2, y2) or not 1 <= args.ms <= 3000:
+        raise ValueError("Invalid gesture")
+    return ["touchscreen", "swipe", x, y, x2, y2, args.ms]
+
+
+class Session:
+    def __init__(self, skill, work):
+        self.skill = skill
+        self.path = Path(work) / "new.png"
+        self.count = 0
+        self.actions = []
+        self.reason = "ready"
+        self.words = []
+
+    def grab(self):
+        self.count += 1
+        self.words = []
+        self.frame = screenshot(self.path)
+
+    def read(self, fast=False):
+        words = recognize(self.path, fast)
+        if words is None:
+            self.reason = "inspect-ocr-unavailable"
+        self.words = words or []
+        return self.words
+
+    def settle(self, before=None, detailed=False):
+        # No timer ever triggers a tap. Only the last sample is sent to the agent.
+        deadline = None
+        if before:
+            time.sleep(0.42)
+        previous = None
+        while True:
+            self.grab()
+            if deadline is None:
+                deadline = time.monotonic() + 6  # Don't count the first Swift build.
+            if previous and similar(previous, self.frame):
+                if not loading(self.read(fast=not detailed)):
+                    if self.reason == "inspect-ocr-unavailable":
+                        return
+                    if before and similar(before, self.frame, strict=True):
+                        self.reason = "little-change-check-result"
+                    return
+            if time.monotonic() >= deadline:
+                self.reason = "unsettled-inspect"
+                return
+            previous = self.frame
+            time.sleep(0.18)
+
+    def press(self, command, kind, detailed=False):
+        before = self.frame
+        # Invalidate the reviewed frame even if input succeeds and capture fails.
+        (DATA / "frame.json").unlink(missing_ok=True)
+        event(skill=self.skill, input=command, kind=kind, state="sent-or-pending")
+        start = time.monotonic()
+        run(ADB, "-s", DEVICE, "shell", "input", *map(str, command))
+        self.actions.append(kind)
+        self.settle(before, detailed)
+        event(skill=self.skill, kind=kind, result=self.reason,
+              seconds=round(time.monotonic()-start, 3))
+
+    def flow(self, mode, unit=None):
+        # At most one request dialogue and one completion overlay, never a purchase.
+        while self.reason == "ready":
+            if (self.frame["width"], self.frame["height"]) != (1920, 1080):
+                self.reason = "inspect-size"
+                return
+            match = advance(self.words, mode, unit)
+            if not match:
+                self.reason = "inspect-screen"
+                return
+            kind, point = match
+            self.press(["tap", *point], kind, detailed=(kind == "dialog"))
+            if kind != "dialog":
+                return
+            mode = "complete"
+
+    def five(self):
+        # Selection only. Never press the LVアップ commit button.
+        previous = None
+        for _ in range(6):
+            if (self.frame["width"], self.frame["height"]) != (1920, 1080):
+                break
+            count = materials(self.words)
+            if not count or count[1] < 5 or count[0] > 5 or (previous and
+                    count != (previous[0]+1, previous[1])):
+                break
+            if count[0] == 5:
+                self.reason = "five-selected-verify-before-confirming"
+                return
+            previous = count
+            self.press(["tap", 960, 350], "select-R", detailed=True)
+            if self.reason == "unsettled-inspect":
+                return
+        self.reason = "inspect-materials"
+
+    def watch(self, seconds):
+        deadline = time.monotonic() + seconds
+        previous = None
+        while True:
+            self.grab()
+            words = self.read()
+            if not words or prompt(words) or (previous and not loading(words)
+                                               and similar(previous, self.frame)):
+                self.reason = "inspect-battle"
+                return
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                self.reason = "watch-limit"
+                return
+            previous = self.frame
+            time.sleep(min(3, remaining))
+
+    def save(self):
+        full = DATA / "full.png"
+        small = DATA / "view.png"
+        native("preview", self.path, small)
+        self.path.replace(full)
+        token = secrets.token_hex(4)
+        write_json(DATA / "frame.json", dict(self.frame, id=token, skill=self.skill,
+                                             time=time.time()))
+        return dict(frame=token, width=self.frame["width"], height=self.frame["height"],
+                    result=self.reason, actions=self.actions, samples=self.count,
+                    view=str(small), full=str(full))
+
+
+def parse():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("see").add_argument("skill", choices=SKILLS)
+    for name in ("status", "mark"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("skill", choices=SKILLS + [VIDEO])
+        if name == "mark":
+            cmd.add_argument("note")
+    for name in ("tap", "hold", "swipe", "crop", "watch", "flow", "five"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("frame")
+        if name in ("hold", "swipe", "tap", "crop"):
+            cmd.add_argument("x", type=int)
+            cmd.add_argument("y", type=int)
+        if name == "swipe":
+            cmd.add_argument("x2", type=int)
+            cmd.add_argument("y2", type=int)
+        if name in ("hold", "swipe"):
+            cmd.add_argument("ms", type=int)
+        if name == "crop":
+            cmd.add_argument("width", type=int)
+            cmd.add_argument("height", type=int)
+        if name == "tap":
+            cmd.add_argument("--strict", action="store_true")
+            group = cmd.add_mutually_exclusive_group()
+            group.add_argument("--dialog", action="store_true")
+            group.add_argument("--next", metavar="DEVELOPED_UNIT")
+        if name == "flow":
+            cmd.add_argument("mode", choices=("dialog", "receipt"))
+        if name == "watch":
+            cmd.add_argument("--seconds", type=int, default=45)
+    return p.parse_args()
+
+
+def execute(args, work):
+    active = DATA / "frame.json"
+    if args.cmd in ("status", "mark", "see"):
+        skill = args.skill
+        checkpoint = DATA / (skill + ".json")
+        if args.cmd == "mark":
+            value = dict(skill=skill, at=now(), note=args.note)
+            write_json(checkpoint, value)
+            event(**value)
+            return value
+        if args.cmd == "status":
+            return json.loads(checkpoint.read_text()) if checkpoint.exists() else {}
+    else:
+        if not active.exists():
+            raise RuntimeError("No valid screen. Run see.")
+        old = json.loads(active.read_text())
+        if args.frame != old["id"]:
+            raise RuntimeError("Stale screen. Run see.")
+        skill = old["skill"]
+        if args.cmd == "crop":
+            if args.width <= 0 or args.height <= 0 or not within(old, args.x, args.y) or not within(
+                    old, args.x+args.width-1, args.y+args.height-1):
+                raise ValueError("Invalid crop")
+            out = DATA / "crop.png"
+            native("crop", DATA / "full.png", out, args.x, args.y, args.width, args.height)
+            return dict(frame=args.frame, crop=str(out))
+    if (args.cmd == "five" or getattr(args, "dialog", False) or
+            getattr(args, "mode", "") == "dialog") and skill not in REQUESTS:
+        raise ValueError("Request routine only")
+    if getattr(args, "next", None) and skill not in REQUESTS | {"gundam-robot-develop"}:
+        raise ValueError("Development routine only")
+    if args.cmd == "flow" and skill == "gundam-youtube-follow":
+        raise ValueError("Manual battle only")
+    if args.cmd == "watch" and (skill not in AUTO or not 1 <= args.seconds <= 120):
+        raise ValueError("Watch requires an AUTO battle and 1–120 seconds")
+    verify_device()
+    session = Session(skill, work)
+    if args.cmd == "see":
+        session.settle()
+    elif args.cmd == "watch":
+        session.watch(args.seconds)
+    else:
+        session.grab()
+        point = (args.x, args.y) if args.cmd in ("tap", "hold", "swipe") else None
+        command = checked_input(session.frame, args) if point else None
+        strict = getattr(args, "strict", False)
+        # On a long model turn, only reuse a visibly unchanged screen.
+        if time.time() - old["time"] > 90:
+            strict = True
+        same = similar(old, session.frame, point, strict)
+        if same and point:
+            same = native("check", DATA / "full.png", session.path, *point,
+                          "strict" if strict else "normal")["match"]
+        if not same:
+            session.reason = "changed-or-expired-no-input"
+        elif args.cmd == "five":
+            session.read()
+            session.five()
+        elif args.cmd == "flow":
+            session.read()
+            session.flow(args.mode)
+        else:
+            session.press(command, args.cmd, detailed=bool(getattr(args, "dialog", False)
+                                                           or getattr(args, "next", None)))
+            if getattr(args, "dialog", False):
+                session.flow("dialog")
+            if getattr(args, "next", None):
+                session.flow("next", args.next)
+    result = session.save()
+    event(skill=skill, cmd=args.cmd, **result)
+    return result
+
+
+def main():
+    args = parse()
+    os.umask(0o077)
+    DATA.mkdir(exist_ok=True)
+    with (DATA / "lock").open("a") as lock, tempfile.TemporaryDirectory(dir=DATA) as work:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        clock = DATA / "last-time"
+        start = time.time()
+        gap = round(start-float(clock.read_text()), 2) if clock.exists() else None
+        try:
+            result = execute(args, work)
+            print(json.dumps(result, ensure_ascii=False))
+        finally:
+            end = time.time()
+            event(cmd=args.cmd, seconds=round(end-start, 3), gap=gap, ok=sys.exc_info()[0] is None)
+            clock.write_text(str(end))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        sys.exit(str(exc) + "\nDo not repeat input on error. Inspect the screen with see.")
