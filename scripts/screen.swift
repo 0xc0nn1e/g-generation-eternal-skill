@@ -36,29 +36,52 @@ func render(_ input: CGImage, _ width: Int, _ height: Int, gray: Bool) throws ->
 
 func save(_ image: CGImage, _ path: String) throws {
     let url = URL(fileURLWithPath: path)
-    guard let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)
+    // Every preview stays in the agent's context; JPEG is about 3x smaller than PNG.
+    let jpeg = path.hasSuffix(".jpg")
+    guard let dest = CGImageDestinationCreateWithURL(url as CFURL, (jpeg ? "public.jpeg" : "public.png") as CFString, 1, nil)
     else { throw ScreenError.saveFailed }
-    CGImageDestinationAddImage(dest, image, nil)
+    CGImageDestinationAddImage(dest, image, jpeg ? [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary : nil)
     if !CGImageDestinationFinalize(dest) { throw ScreenError.saveFailed }
 }
 
+// A .raw file is `adb exec-out screencap` without -p: little-endian width, height,
+// format and (on newer Android) colour space, then RGBA. The device needs ~0.3 s to make a PNG.
+func load(_ path: String) throws -> CGImage {
+    let url = URL(fileURLWithPath: path)
+    if path.hasSuffix(".raw") {
+        let data = try Data(contentsOf: url)
+        let field = { (at: Int) in (0..<4).reduce(0) { $0 | Int(data[at + $1]) << (8 * $1) } }
+        guard data.count >= 16 else { throw ScreenError.badImage }
+        let w = field(0), h = field(4), size = w * h * 4
+        guard w > 0, h > 0, [12, 16].contains(data.count - size),
+              let provider = CGDataProvider(data: data.subdata(in: (data.count - size)..<data.count) as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                                  space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { throw ScreenError.badImage }
+        return image
+    }
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw ScreenError.badImage }
+    return image
+}
+
 func inspect(_ args: [String]) throws {
-    guard args.count >= 2,
-          let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: args[1]) as CFURL, nil),
-          let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-    else { throw ScreenError.badImage }
+    guard args.count >= 2 else { throw ScreenError.badImage }
+    let image = try load(args[1])
     let w = image.width, h = image.height
     var info: [String: Any] = ["width": w, "height": h]
     switch args[0] {
     case "check":
-        guard args.count == 6, let x = Int(args[3]), let y = Int(args[4]),
-              let other = CGImageSourceCreateWithURL(URL(fileURLWithPath: args[2]) as CFURL, nil),
-              let current = CGImageSourceCreateImageAtIndex(other, 0, nil),
-              current.width == w, current.height == h else { throw ScreenError.badImage }
+        guard args.count == 6, let x = Int(args[3]), let y = Int(args[4]) else { throw ScreenError.badImage }
+        let current = try load(args[2])
+        guard current.width == w, current.height == h else { throw ScreenError.badImage }
+        // "target" checks only the button; "strict" also checks the central panel.
         let strict = args[5] == "strict"
         let bounds = CGRect(x: 0, y: 0, width: w, height: h)
         let target = CGRect(x: x-76, y: y-30, width: 152, height: 60).intersection(bounds)
-        var different = try changed(image, current, target, limit: strict ? 30 : 150)
+        var different = try changed(image, current, target, limit: args[5] == "normal" ? 150 : 30)
         if !different && strict {
             let panel = bounds.insetBy(dx: bounds.width * 0.24, dy: bounds.height * 0.06).integral
             different = try changed(image, current, panel, limit: 80)
@@ -69,6 +92,7 @@ func inspect(_ args: [String]) throws {
         let small = try render(image, Int(Double(w) * scale), Int(Double(h) * scale), gray: false)
         guard let result = small.makeImage() else { throw ScreenError.badImage }
         try save(result, args[2])
+        if args.count > 3 { try save(image, args[3]) }
     case "crop":
         let parts = args.dropFirst(3).compactMap { Int($0) }
         guard parts.count == 4 else { throw ScreenError.badCrop }

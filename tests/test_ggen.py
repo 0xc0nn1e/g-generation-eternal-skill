@@ -2,8 +2,11 @@
 import base64
 import importlib.machinery
 import importlib.util
+import itertools
 import json
 from pathlib import Path
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,7 +17,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 loader = importlib.machinery.SourceFileLoader("ggen", str(ROOT / "scripts/ggen"))
 g = importlib.util.module_from_spec(importlib.util.spec_from_loader("ggen", loader))
 loader.exec_module(g)
-from ggen_ui import advance, loading, materials, prompt, similar
+from ggen_ui import advance, busy, loading, located, materials, new_words, prompt, similar
+
+SCREENSHOT, NATIVE = g.screenshot, g.native
 
 
 def word(text, x, y, score=1):
@@ -23,6 +28,11 @@ def word(text, x, y, score=1):
 
 def scene(shade, width=1920):
     return dict(width=width, height=1080, pixels=base64.b64encode(bytes([shade])*5184).decode())
+
+
+def slides(shade):
+    """The left half moves, as on the ステージ page; the right half stays still."""
+    return dict(width=1920, height=1080, pixels=base64.b64encode((bytes([shade])*48 + bytes(48))*54).decode())
 
 
 def counts(n):
@@ -110,6 +120,104 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(result["actions"], [])
         self.assertFalse(self.calls)
 
+    def test_raw_screencap_is_checked(self):
+        raw = bytes.fromhex("80070000380400000100000001000000") + bytes(1920*1080*4)
+        with mock.patch.object(g, "run", return_value=raw):
+            SCREENSHOT(self.tmp / "a.raw")
+        self.assertEqual((self.tmp / "a.raw").read_bytes(), raw)
+        with mock.patch.object(g, "run", return_value=raw[:-100]), self.assertRaises(RuntimeError):
+            SCREENSHOT(self.tmp / "b.raw")
+
+    def test_new_binary_warms_ocr_once_and_after_timeout(self):
+        limits = []
+
+        def fake(*args, timeout=10):
+            limits.append(timeout)
+            if args[0] == "/usr/bin/swiftc":
+                Path(args[-1]).touch()
+            if timeout == 6:
+                raise subprocess.TimeoutExpired(args, timeout)
+            return b'{"words": []}'
+        with mock.patch.object(g, "run", fake):
+            NATIVE("sample", "a.raw")
+            NATIVE("sample", "a.raw")
+            with self.assertRaises(subprocess.TimeoutExpired):
+                NATIVE("ocr", "a.raw")
+            NATIVE("sample", "a.raw")
+        self.assertEqual(limits, [120, 180, 10, 10, 6, 180, 10])
+
+    def test_moving_art_taps_only_without_new_words(self):
+        menu = [word("MAIN STAGE", 430, 770), word("イベント", 1100, 650)]
+        for after, taps in ((menu[:1] + [word("IMAIN STAGE", 430, 770)], 1),
+                            (menu + [word("日付が変わりました。", 960, 500)], 0),
+                            (menu + [word("NOW LOADING", 1550, 990)], 0)):
+            self.calls = []
+            token = self.start()
+            self.pages = [(slides(90), [])] + [(slides(140), [])] * 2
+            ocr = lambda path, fast=False: menu if path.name == "full.png" else after
+            with mock.patch.object(g, "recognize", ocr):
+                result = self.cli("tap", token, "1650", "450")
+                self.assertEqual(len(self.calls), taps)
+                self.assertEqual(result["actions"], ["tap"] * taps)
+        for args in (("1650", "450", "--strict"), ("400", "450")):  # strict, or the target moved
+            token = self.start()
+            self.pages = [(slides(90), [])]
+            self.assertEqual(self.cli("tap", token, *args)["actions"], [])
+        self.assertFalse(self.calls)
+
+    def test_moving_slides_settle_on_unchanged_words(self):
+        menu = [word(t, 300 + 200*i, 500) for i, t in enumerate(("EVENT", "MASTER LEAGUE", "MAIN STAGE",
+                                                               "UPGRADE STAGES", "ETERNAL ROAD"))]
+        banner = ("強敵襲来", "戦術訓練", "HISTORY")
+        for labels, result in ((lambda i: menu, "ready"),
+                               (lambda i: menu[:4] + [word(banner[i % 3], 960, 90)], "unsettled-inspect")):
+            self.pages = [(slides(60 * (i % 2)), labels(i)) for i in range(4)]
+            with mock.patch.object(g.time, "monotonic", side_effect=itertools.count()):  # 1 s a reading
+                self.assertEqual(self.cli("see", "gundam-event-clearap")["result"], result)
+
+    def test_loading_misread_and_toast_keep_waiting(self):
+        self.assertTrue(loading([word("CDNNECTlItG..aiE", 305, 1030, 0.5)]))
+        self.assertTrue(busy([word("受注完了", 940, 820)]))
+        self.assertFalse(busy([word("受注完了", 958, 382)]))
+        self.assertFalse(new_words([word("147/167", 1779, 48)], [word("148/167", 1779, 48)]))
+
+    def test_chain_taps_listed_buttons_only_in_place(self):
+        table = self.tmp / "location.md"
+        table.write_text("| 名稱 | 撳位 | 核對字 | 核對位 |\n| --- | --- | --- | --- |\n"
+                         "| スキップOK | 1675,990 | OK | 1676,988 |\n| スキップ | 1670,710 | スキップ | 1672,712 |\n"
+                         "| 受取OK | 960,990 | OK | 960,996 |\n| 実行 | 1145,850 | 実行 | 1148,848 |\n")
+        result = [word("スキップ回数", 1208, 988), word("OK", 1676, 988, 0.5)]
+        stage = [word("スキップ", 1672, 712, 0.5), word("出撃準備", 1674, 892)]  # not a close button
+        receipt = [word("ダイヤ", 704, 332), word("OK", 960, 996, 0.5)]
+        cases = ((result, ("スキップOK", "スキップ"), ["tap", "スキップOK", "スキップ"]),
+                 ([word("OK", 960, 996)], ("スキップOK",), ["tap"]),  # moved
+                 (receipt, ("受取OK",), ["tap"]))  # a close button never passes a diamond receipt
+        self.assertFalse(located(result + [word("NOW LOADING", 1550, 990)], "OK", 1676, 988))
+        self.assertFalse(located(result + [word("OK", 1650, 1000)], "OK", 1676, 988))  # not unique
+        with mock.patch.object(g, "LOCATIONS", table):
+            for first, names, actions in cases:
+                self.calls = []
+                token = self.start()
+                self.pages = ([(scene(0), [])] + [(scene(60), first)] * 2 + [(scene(100), stage)] * 2
+                              + [(scene(150), [])] * 2)
+                out = self.cli("tap", token, "1145", "850", "--strict", *(a for n in names for a in ("--then", n)))
+                self.assertEqual(out["actions"], actions)
+                self.assertEqual([c[-2:] for c in self.calls],
+                                 [("1145", "850"), ("1675", "990"), ("1670", "710")][:len(actions)])
+            for name in ("実行", "不明"):
+                token = self.start()
+                with self.assertRaises(ValueError):
+                    self.cli("tap", token, "1145", "850", "--then", name)
+            token = self.start("gundam-youtube-follow")
+            with self.assertRaises(ValueError):
+                self.cli("tap", token, "1145", "850", "--then", "スキップOK")
+        self.assertEqual(len(self.calls), 1)
+        table = g.locations()  # the shared table: navigation only, on the 1920×1080 screen
+        self.assertGreater(len(table), 10)
+        for name, (point, text, near) in table.items():
+            self.assertFalse(g.COMMIT.search(name + text), name)
+            self.assertTrue(g.within(dict(width=1920, height=1080), *point) and abs(point[0]-near[0]) <= 120)
+
     def test_dialogue_finishes_at_reward(self):
         token = self.start()
         self.pages = [(scene(0), [])]
@@ -187,15 +295,20 @@ class HelperTests(unittest.TestCase):
         self.assertFalse(self.calls)
 
     def test_mirrors_and_shared_rules(self):
-        rules = set()
+        rules, versions, table = set(), set(), g.locations()
         for name in g.SKILLS:
             path = Path("skills", name, "SKILL.md")
             text = (ROOT / path).read_text()
             rules.add(text.split("## 基本規則\n")[1].split("\n## ")[0])
+            if name != "gundam-youtube-follow":  # manual battle: no chained taps
+                versions.add(text.split("## 兩個版本\n")[1].split("\n## ")[0])
+            for location in set(re.findall(r"--then ([^\s`]+)", text)) - {"名稱"}:
+                self.assertIn(location, table, name)
             mirror = ROOT / ".agents" / path
             if (ROOT / ".agents/skills").is_dir():
                 self.assertEqual(text, mirror.read_text(), name)
         self.assertEqual(len(rules), 1)
+        self.assertEqual(len(versions), 1)
         record = Path("skills/gundam-youtube-record/SKILL.md")
         if (ROOT / ".agents/skills").is_dir():
             self.assertEqual((ROOT / record).read_text(), (ROOT / ".agents" / record).read_text())

@@ -2,13 +2,13 @@
 
 **日本語** · [廣東話](README.zh-HK.md)　｜　[はじめ方](#はじめ方) · [日課と開発](#日課と開発) · [イベントと強敵襲来](#イベントと強敵襲来) · [動画攻略](#動画攻略)
 
-『SDガンダム ジージェネレーション エターナル』日本版を、Mac の BlueStacks Air で遊ぶための非公式スキル集です。Codex にキャラリクエストを3件だけ任せたり、YouTube の攻略動画から手順を記録して、自分の編成で再現したりできます。
+『SDガンダム ジージェネレーション エターナル』日本版を、Mac の BlueStacks Air で遊ぶための非公式スキル集です。Codex に日課やイベント攻略を任せたり、YouTube の攻略動画から手順を記録して、自分で用意した編成で再現したりできます。
 
 | 出撃前 · V2ガンダムとネティクス | 4ターン目にクリア · 10,578点で星3 |
 | :--- | :--- |
 | [![フリー部隊の1枠目にV2ガンダム、3枠目にネティクスを配置した出撃準備画面](screenshot/missing-link-team.png)](screenshot/missing-link-team.png) | [![総力戦HARD-3のリザルト。敵29機を撃墜し、味方2機とも生還](screenshot/missing-link-score.png)](screenshot/missing-link-score.png) |
 
-**実戦例**　MISSING LINK 後半「[SPECIAL] 総力戦HARD-3」で、[攻略動画](https://www.youtube.com/watch?v=CR8UiXZS4qs)の手順を AUTO オフで再現しました。消費は10 AP。3ターン目に V2 が防御を選び、ネティクスが支援反撃した場面も[実戦記録（広東語）](memory/method.md)に残しています。
+**実戦例**　MISSING LINK 後半「[SPECIAL] 総力戦HARD-3」で、攻略動画の手順を AUTO オフで再現しました。消費は10 AP。3ターン目に V2 が防御を選び、ネティクスが支援反撃した場面も記録しています。 [攻略動画](https://www.youtube.com/watch?v=CR8UiXZS4qs) · [実戦記録（広東語）](memory/method.md#2026-12-12-手動重現結果--gameid-cr8uixzs4qs)
 
 ## はじめ方
 
@@ -19,17 +19,17 @@ git clone https://github.com/0xc0nn1e/g-generation-eternal-skill.git
 cd g-generation-eternal-skill
 ```
 
-Codex でこのフォルダを開きます。プロジェクトを信頼する前に、[実行ルール](.codex/rules/ggen.rules)と[操作ツール](scripts/ggen)を確認してください。ルールが有効になると、タップなど7種類の操作が個別の承認なしで実行できます。
+Codex でこのフォルダを開きます。プロジェクトを信頼する前に、[実行ルール](.codex/rules/ggen.rules)と[操作ツール](scripts/ggen)を確認してください。Codex がプロジェクトのルールを読み込むと、`./scripts/ggen` の `see` や `tap` など、ルールに一致する操作をサンドボックス外で実行できます。 [Codex のルール設定](https://learn.chatgpt.com/docs/agent-configuration/rules)
 
-**動画の記録だけなら**、Chrome を操作できる拡張機能を用意して[動画攻略](#動画攻略)へ進んでください。ゲームを起動する必要はありません。
+**動画の記録だけなら**、[uv](https://docs.astral.sh/uv/) を入れて（例：`brew install uv`）[動画攻略](#動画攻略)へ進んでください。ゲームもブラウザも使いません。
 
 **ゲームを操作する場合**は、まず画面の読み取りだけを試せます。
 
 1. BlueStacks Air で日本版を起動し、ローカル ADB（`127.0.0.1:5555`）を有効にします。動作確認した画面は横向きの 1920 × 1080 です。共通ツールは macOS の Python 3、Swift コンパイラ、Vision を使います。
-2. 同じターミナルで次のコマンドを実行します。初回は画面処理ツールをビルドします。
+2. 同じターミナルで次のコマンドを実行します。初回は画面処理ツールのビルドと macOS Vision の日本語認識の準備で 1 分ほどかかります。2 回目以降は 1 秒ほどです。
 
    ```sh
-   ./scripts/ggen see gundam-task-clear && open .ggen/view.png
+   ./scripts/ggen see gundam-task-clear && open .ggen/view.jpg
    ```
 
    **今のゲーム画面が表示されれば接続成功です。** `see` は画面を読み取るだけで、タップも AP 消費もありません。
@@ -38,6 +38,8 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 > ここからは**実際のアカウント**を操作します。AP、CAPITAL、強化素材を消費したり、ユニットを納品したりすることがあります。ダイヤ、課金、回復アイテム、貴重な機体や最後の1機が必要な場合は、先に確認します。ロック中または限界突破が星3の機体は納品しません。
 
 最初はキャラリクエストだけを進める `$gundam-task-clear` がおすすめです。**Codex のチャット欄**に入力してください。Claude Code では `/gundam-task-clear` のように、以下の表の `$` を `/` に置き換えます。リンク先の手順書は広東語です。
+
+**位置が固定のボタンは続けて押します。** ゲーム用スキルは [location.md](memory/location.md) の座標で複数のボタンを一度に押し、毎回押す前に画面を撮って文字を確認します。違えばそこで止まり、Codex に戻します。UI が変わったら、`$gundam-daily-task rescan` のようにコマンドの後ろに `rescan` を付けると、一歩ずつ画面を見て表を更新します。手動で対戦を再現する `$gundam-youtube-follow` は続けて押しません。
 
 ## 日課と開発
 
@@ -54,36 +56,46 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 
 日課にはキャラリクエストも含まれます。両方を続けて依頼する必要はありません。Vガンダムの最後の3ステージは、50 AP の条件を満たした後も当日分の残り回数を使います。
 
+<details>
+<summary>デイリーミッションの画面を見る</summary>
+
+[![ミッションのデイリータブ。AP 消費は50/50で、右下に一括受取](screenshot/daily-missions.png)](screenshot/daily-missions.png)
+
+「ミッション → デイリー」で進捗を確認し、右下の「一括受取」を使います。ダイヤ50個の受取状況は、一覧を一番下までスクロールして確認できます。
+
+</details>
+
 ## イベントと強敵襲来
 
 | コマンド | 対象と進め方 |
 | --- | --- |
 | [`$gundam-event-new`](skills/gundam-event-new/SKILL.md) | 一覧の先頭イベントで、未クリアのステージを SPECIAL HARD まで AUTO で進めます。シリーズ部隊は自動編成し、フリー部隊は維持します。 |
 | [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 先頭のイベントが「大規模攻略戦」なら2番目、それ以外は先頭を選びます。HARD 直前の NORMAL を**手持ち AP で可能な限り**スキップします。 |
+| [`$gundam-large-battle`](skills/gundam-large-battle/SKILL.md) | 「大規模攻略戦」の未コンプリート区域を PP の範囲で進めます。初回報酬のある戦闘を優先して AUTO で戦い、交信基地のブースト、コンテナを回り、指定機体の納品で仲間を強化します。AUTO で勝てない戦闘は報告します。補給基地は PP があふれない時に使い、**ダイヤで PP は回復しません**。 |
 | [`$gundam-boss-event-clearap`](skills/gundam-boss-event-clearap/SKILL.md) | 強敵襲来の先頭の敵を EXPERT で最大6回スキップします。回数は全敵で共通です。 |
 | [`$gundam-boss-event-challenge 3`](skills/gundam-boss-event-challenge/SKILL.md) | 左から3体目に挑戦します。番号は `1`〜`4`。省略時は開いている敵のステージセレクトを使い、それ以外では先頭の敵を選びます。 |
 
-| イベントのスキップ | 強敵襲来の難易度選択 |
+| イベントのスキップ | 強敵襲来のステージセレクト |
 | :--- | :--- |
 | [![呪いの終焉のスキップに必要な10 APに対して残り8 AP](screenshot/event-stages.png)](screenshot/event-stages.png) | [![強敵襲来のステージセレクト。CHALLENGEはLv18、EXPERTはスキップ残り0回](screenshot/boss-challenge.png)](screenshot/boss-challenge.png) |
 | この例では残り8 AP、必要量は10 AP。ここで止まり、AP は補充しません。 | 表示中の Lv18 が次の対象とは限りません。難易度設定で初回報酬とクリア状況を調べます。 |
 
-CHALLENGE では、初挑戦の敵は Lv12 から始め、負けたら Lv10、Lv5 の順に試します。挑戦済みの敵は、初回報酬にダイヤがある未クリアの最低レベルから。勝利後は次のダイヤ報酬まで進み、敗北または対象がなくなった時点で終了します。
+CHALLENGE に鍵が付いている場合は、その敵の EXPERT クリアが必要です。必要 AP を伝え、了承を得てから EXPERT に出撃します。初挑戦の敵は Lv12 から始め、負けたら Lv10、Lv5 の順に試します。挑戦済みの敵は、初回報酬にダイヤがある未クリアの最低レベルから。勝利後は次のダイヤ報酬まで進み、敗北または対象がなくなった時点で終了します。上のレベルをクリアすると、未獲得の下位レベルの初回報酬もまとめて獲得できます。
 
 ## 動画攻略
 
-以下はチャットに入力する例です。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目のコマンドの GameID を差し替えてください。
+以下は Codex のチャットに入力する例です。Claude Code では先頭の `$` を `/` に置き換えます。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目のコマンドの GameID を差し替えてください。 [Codex のスキル](https://learn.chatgpt.com/docs/build-skills) · [Claude Code のスキル](https://code.claude.com/docs/en/skills)
 
-**1．[動画から記録する](skills/gundam-youtube-record/SKILL.md)**　Chrome で動画を確認し、実際に攻撃・待機した場面を[手順](memory/method.md)に記録します。[パイロット](memory/pilot.md)と[機体・OP](memory/robot.md)のメモも更新します。ゲームには触れません。
+**1．[動画から記録する](skills/gundam-youtube-record/SKILL.md)**　[`scripts/ggen-video`](scripts/ggen-video) で動画をローカルに保存するので、広告は入りません。時刻入りのコマ一覧と原寸フレームで確認し、実際に攻撃・待機した場面を[手順](memory/method.md)に記録します。[パイロット](memory/pilot.md)と[機体・OP](memory/robot.md)のメモも更新します。ゲームには触れません。
 
 ```text
-/gundam-youtube-record https://www.youtube.com/watch?v=CR8UiXZS4qs
+$gundam-youtube-record https://www.youtube.com/watch?v=CR8UiXZS4qs
 ```
 
-**2．[ゲームで再現する](skills/gundam-youtube-follow/SKILL.md)**　動画 ID がそのまま GameID です。冒頭の例は記録済みです。イベント開催中で対象ステージを選べる場合は、部隊を準備してこの手順から試せます。
+**2．[ゲームで再現する](skills/gundam-youtube-follow/SKILL.md)**　動画 ID がそのまま GameID です。対象ステージを開き、部隊を編成してから実行します。冒頭の例は記録済みなので、対象ステージを選べる間はこの手順から試せます。
 
 ```text
-/gundam-youtube-follow CR8UiXZS4qs
+$gundam-youtube-follow CR8UiXZS4qs
 ```
 
 敵のターンも AUTO を切り、記録に沿って反撃や支援を選びます。記録どおりに動けなくなったら、その場で止まり、どの行動ができないかを報告します。命中やダメージによって結果は変わります。

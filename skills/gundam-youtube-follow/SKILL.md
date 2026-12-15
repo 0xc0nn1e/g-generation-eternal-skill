@@ -15,7 +15,7 @@ description: 依照指定 GameID 喺 memory/method.md 嘅 YouTube 戰鬥紀錄�
 
 ## 快速操作
 
-- 喺專案根目錄用 `./scripts/ggen`。下文以 `G` 代表呢個路徑，`NAME` 用本 skill 完整名。先 `G see NAME` 核對裝置同畫面，之後用最新 JSON 嘅 `frame` 代入 `ID`。將指令同查看返回嘅一張圖放喺同一次工具呼叫。平時只睇 `view`（最多 960×540），要細節用 `G crop ID X Y W H` 嘅 `crop` 或直接睇 `full`，兩者沿用原圖。座標一律用原圖，先核對方向同尺寸，1920×1080 原圖配 960×540 預覽就將 x、y 各乘 2。
+- 喺專案根目錄用 `./scripts/ggen`。下文以 `G` 代表呢個路徑，`NAME` 用本 skill 完整名。先 `G see NAME` 核對裝置同畫面，之後用最新 JSON 嘅 `frame` 代入 `ID`。將指令同查看返回嘅一張圖放喺同一次工具呼叫。Codex 用一次 `functions.exec`，`workdir` 同 `yield_time_ms` 用預設：`const r=await tools.exec_command({cmd:"./scripts/ggen tap ID X Y"});text(r.output);const j=r.exit_code===0&&JSON.parse(r.output.trim().split("\n").pop());if(j.view)image((await tools.view_image({path:j.view})).image_url)`。冇 `exit_code` 即係仲跑緊，用 `write_stdin` 等完先睇圖，唔讀舊圖。平時只睇 `view`（最多 960×540），要細節用 `G crop ID X Y W H` 嘅 `crop` 或直接睇 `full`，兩者沿用原圖。座標一律用原圖，先核對方向同尺寸，1920×1080 原圖配 960×540 預覽就將 x、y 各乘 2。
 - `G tap ID X Y`、`G hold ID X Y 毫秒`、`G swipe ID X Y X2 Y2 毫秒` 會先比對畫面，再操作同等過場。消耗或不可逆確認加 `--strict` 俾 tap。核實只係普通掣冇反應先試原位按 180 ms。手動戰鬥唔用 flow。其他任務收過獎並睇清「受取結果」先可用 `G flow ID receipt` 關閉 OK。見畫面變咗、逾時、辨識唔到或工具報錯，先睇結果圖同 `actions`，無圖先重新 see，唔好假設冇撳過。
 - 每完成一段用 `G mark NAME '目標、已確認進度、累計消耗、下一步'` 更新短記，可同下一步放埋一次工具呼叫。接續先 `G status NAME` 再對照現況，唔靠舊圖重做。時間記喺 `.ggen/steps.jsonl`。如共用工具唔可用，直接用上述 ADB，將單步操作、等過場、`exec-out screencap -p` 同核實合併，仍然逐次檢查；只傳穩定結果，唔用固定座標串連操作。
 

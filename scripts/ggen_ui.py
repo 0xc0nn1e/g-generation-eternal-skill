@@ -1,10 +1,11 @@
 """Screen-specific, offline checks. Coordinates refer to the native screenshot."""
 import base64
+from difflib import SequenceMatcher
 import re
 import unicodedata
 
 
-def similar(old, new, point=None, strict=False):
+def similar(old, new, point=None, strict=False, local=False):
     if (old["width"], old["height"]) != (new["width"], new["height"]):
         return False
     a, b = (base64.b64decode(s["pixels"]) for s in (old, new))
@@ -14,11 +15,10 @@ def similar(old, new, point=None, strict=False):
     # Ignore small animation and glow changes. Recheck the button area separately.
     # Boss selection has moving red streaks behind static controls. Allow diffuse
     # background motion, but reject a new panel or a changed control at the tap.
-    if sum(changes) > len(a) * (1.5 if strict else 9):
-        return False
-    if sum(v > 20 for v in changes) > (25 if strict else 1050):
-        return False
-    if sum(v > 65 for v in changes) > 32:
+    # local=True compares only the tap area; the caller must check the rest another way.
+    if not local and (sum(changes) > len(a) * (1.5 if strict else 9)
+                      or sum(v > 20 for v in changes) > (25 if strict else 1050)
+                      or sum(v > 65 for v in changes) > 32):
         return False
     if point:
         x = point[0] * 96 // old["width"]
@@ -41,8 +41,36 @@ def label(words, names, x, y, dx=65, dy=32, minimum=0.5):
 
 
 def loading(words):
-    return any(re.match(r"^(NOW)?(LOADING|CONNECTING|DOWNLOADING|通信中|読み込み中)", clean(w["text"]))
-               for w in words)
+    # Fast OCR misreads the corner label, e.g. CONNECTING.. as CDNNECTLITG..
+    return any(re.search(r"^(NOW)?(LOADING|CONNECTING|DOWNLOADING|通信中|読み込み中)|NNECT|OADING",
+                         clean(w["text"])) for w in words)
+
+
+CLOSE = {"OK", "閉じる", "TAPTONEXT"}
+# Never chained: buttons that spend, confirm, deliver, accept or start something.
+COMMIT = re.compile(r"実行|購入|交換|売却|決定|はい|使用|解放|覚醒|限界突破|LVアップ|納品|受注|報告|挑戦|出撃|消費|ダイヤ")
+
+
+def located(words, text, x, y):
+    """A memory/location.md button is in place: its label shows once at (x, y) on a settled
+    screen. A close button also needs a screen without confirm, spend or error wording."""
+    near = [w for w in words if w["score"] >= 0.3 and text in clean(w["text"])
+            and abs(w["x"]-x) <= 65 and abs(w["y"]-y) <= 32]
+    return len(near) == 1 and not busy(words) and not (text in CLOSE and blocked(words))
+
+
+def busy(words):
+    """Loading, or the 受注完了 toast that fades by itself and is never tapped."""
+    return loading(words) or bool(label(words, {"受注完了"}, 960, 820, 300, 150))
+
+
+def new_words(old, new):
+    """Confident words on the new screen that the old one did not show, digits ignored.
+    OCR of the same static text varies a little, so close spellings count as the same."""
+    norm = lambda w: re.sub(r"\d+", "#", clean(w["text"]))
+    seen = [norm(w) for w in old]
+    return [t for t in (norm(w) for w in new if w["score"] >= 1) if len(t) > 1 and not any(
+        SequenceMatcher(None, t, s).ratio() >= 0.8 or (len(s) > 1 and (s in t or t in s)) for s in seen)]
 
 
 def prompt(words):

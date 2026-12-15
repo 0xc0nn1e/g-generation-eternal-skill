@@ -1,6 +1,6 @@
 ---
 name: gundam-boss-event-challenge
-description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來指定敵人（玩家輸入 1–4 就一定跟號碼喺列表揀）用 Auto 打 CHALLENGE：未打過就由 Lv12 起手，輸咗就試 Lv10、再試 Lv5；打過就由最低未通過、有鑽石報酬嘅等級起手；贏咗就向上打有鑽石初回報酬嘅等級，打到輸或者冇鑽石等級就報告；冇輸入號碼而開 skill 時已經喺強敵襲来ステージセレクト頁，就直接喺嗰頁開打，唔喺就揀第一個；當玩家呼叫 /gundam-boss-event-challenge、$gundam-boss-event-challenge 或要求做呢個流程時使用。
+description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來指定敵人（玩家輸入 1–4 就一定跟號碼喺列表揀）用 Auto 打 CHALLENGE：未打過就由 Lv12 起手，輸咗就試 Lv10、再試 Lv5；打過就由最低未通過、有鑽石報酬嘅等級起手；贏咗就向上打有鑽石初回報酬嘅等級，打到輸或者冇鑽石等級就報告；冇輸入號碼而開 skill 時已經喺強敵襲来ステージセレクト頁，就直接喺嗰頁開打，唔喺就揀第一個；當玩家呼叫 /gundam-boss-event-challenge、$gundam-boss-event-challenge 或要求做呢個流程時使用。指令後面加 rescan 就逐步睇圖，重新核對同更新固定掣位置表。
 ---
 
 # 強敵襲來 CHALLENGE 揀級連戰
@@ -15,9 +15,14 @@ description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來指定敵人（
 
 ## 快速操作
 
-- 喺專案根目錄用 `./scripts/ggen`。下文以 `G` 代表呢個路徑，`NAME` 用本 skill 完整名。先 `G see NAME` 核對裝置同畫面，之後用最新 JSON 嘅 `frame` 代入 `ID`。將指令同查看返回嘅一張圖放喺同一次工具呼叫。平時只睇 `view`（最多 960×540），要細節用 `G crop ID X Y W H` 嘅 `crop` 或直接睇 `full`，兩者沿用原圖。座標一律用原圖，先核對方向同尺寸，1920×1080 原圖配 960×540 預覽就將 x、y 各乘 2。
+- 喺專案根目錄用 `./scripts/ggen`。下文以 `G` 代表呢個路徑，`NAME` 用本 skill 完整名。先 `G see NAME` 核對裝置同畫面，之後用最新 JSON 嘅 `frame` 代入 `ID`。將指令同查看返回嘅一張圖放喺同一次工具呼叫。Codex 用一次 `functions.exec`，`workdir` 同 `yield_time_ms` 用預設：`const r=await tools.exec_command({cmd:"./scripts/ggen tap ID X Y"});text(r.output);const j=r.exit_code===0&&JSON.parse(r.output.trim().split("\n").pop());if(j.view)image((await tools.view_image({path:j.view})).image_url)`。冇 `exit_code` 即係仲跑緊，用 `write_stdin` 等完先睇圖，唔讀舊圖。平時只睇 `view`（最多 960×540），要細節用 `G crop ID X Y W H` 嘅 `crop` 或直接睇 `full`，兩者沿用原圖。座標一律用原圖，先核對方向同尺寸，1920×1080 原圖配 960×540 預覽就將 x、y 各乘 2。
 - `G tap ID X Y`、`G hold ID X Y 毫秒`、`G swipe ID X Y X2 Y2 毫秒` 會先比對畫面，再操作同等過場。消耗或不可逆確認加 `--strict` 俾 tap。核實只係普通掣冇反應先試原位按 180 ms。手動戰鬥唔用 flow。其他任務收過獎並睇清「受取結果」先可用 `G flow ID receipt` 關閉 OK。見畫面變咗、逾時、辨識唔到或工具報錯，先睇結果圖同 `actions`，無圖先重新 see，唔好假設冇撳過。
 - 每完成一段用 `G mark NAME '目標、已確認進度、累計消耗、下一步'` 更新短記，可同下一步放埋一次工具呼叫。接續先 `G status NAME` 再對照現況，唔靠舊圖重做。時間記喺 `.ggen/steps.jsonl`。如共用工具唔可用，直接用上述 ADB，將單步操作、等過場、`exec-out screencap -p` 同核實合併，仍然逐次檢查；只傳穩定結果，唔用固定座標串連操作。
+
+## 兩個版本
+
+- **預設**（指令冇加 `rescan`）：[memory/location.md](../../memory/location.md) 列咗位置固定、有字可以核對嘅掣。如果下一步係表入面嘅掣，就唔使先睇圖，喺上一個指令後面加 `--then 名稱`，可以連續加幾個，例如 `G tap ID X Y --then ホーム --then ミッション`。工具每撳一個之前都會截圖，見到字喺表列位置先撳；字唔啱、載入緊或者見到確認字眼就停低，返回嗰張圖，你睇圖接手。`actions` 會列出撳咗邊幾個名。如果停喺表入面嘅掣，就喺回報講低嗰個名要 rescan。要核對成本、次數、獎勵、結算、委託或交機嘅畫面，一定要停低睇圖，唔好連撳過去。
+- **`rescan`**（指令後面加 `rescan`，可以同其他參數一齊用）：唔用 `--then`，逐步睇圖。經過表入面嘅掣，就用 `full` 或 crop 對照位置同字，有變就改嗰行嘅撳位、核對字或核對位。搵到其他位置固定、有清楚字嘅導航或關閉掣，就加一行。核對字要揀 OCR 讀得穩定嘅部分，例如「プレゼント」會讀成「ブレゼント」，所以用「レゼント」。唔好加任何會消耗、確認、交出或接受嘢嘅掣，例如実行、購入、納品、受注、報告、挑戦、出撃；工具亦會拒絕呢類名。最後回報改咗、加咗邊幾行。
 
 ## 步驟
 
@@ -26,7 +31,7 @@ description: 喺 BlueStacks 為 G Generation Eternal 強敵襲來指定敵人（
 - **冇輸入號碼，而畫面已經係強敵襲来某個敵人嘅「ステージセレクト」頁**（有 CHALLENGE 欄同「挑戦」）：唔使做第 1、2 步，沿用頁面顯示嘅敵人，記低佢個名，由第 3 步開打。
 - **冇輸入號碼，又唔喺ステージセレクト頁：** 由第 1 步開始，第 2 步揀第一個敵人。
 
-1. 前往「ステージ → EVENT」，喺左邊活動列表揀「強敵襲來」（唔一定排第一），再按「イベントへ」。
+1. 前往「ステージ → EVENT」，喺左邊活動列表揀「強敵襲來」（唔一定排第一），再按「イベントへ」；預設版撳「強敵襲來」嗰下加 `--then イベントへ`。
 2. 有輸入號碼就揀列表第幾個敵人；冇就揀第一個。敵人頭像沿弧形由左至右排，由左邊數起。撳完核對中間顯示嘅敵人名稱，再按「ステージ選択」。嗰個位置冇敵人就停低報告，唔好改揀其他敵人。
 3. **揀起手等級。** 如果 CHALLENGE 欄灰色、有把鎖，即係嗰個敵人嘅 EXPERT 未通過。打 EXPERT 要用 AP，所以先問玩家，講明必要 AP、推奨戰鬥力同初回報酬；玩家同意先按 EXPERT 嘅「挑戦」，照第 5 步嘅方法沿用現有編成打。贏咗 CHALLENGE 就會解鎖，繼續呢步；輸咗或者玩家唔同意就去第 7 步。
    撳 CHALLENGE 欄嘅「難易度設定」，向上下碌睇晒成個等級列表（Lv1 至最高級，曾見 Lv20）。記低每級嘅初回報酬，同邊幾級有 COMPLETE。CHALLENGE 欄顯示嘅等級係上次揀嘅，唔一定係下一個未通過嘅等級，所以一定要睇列表。

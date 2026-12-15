@@ -1,0 +1,148 @@
+#!/usr/bin/python3
+"""Review a YouTube battle offline: download it once, then read timestamped sheets and exact frames."""
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from urllib.parse import parse_qs, urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+VIDEO = ROOT / ".ggen/video"
+FFMPEG = VIDEO / "ffmpeg"
+FONT = "/System/Library/Fonts/Monaco.ttf"
+GRID = 4  # 4 × 4 tiles of 480 px make one full HD sheet.
+ID = re.compile(r"[A-Za-z0-9_-]{11}")
+
+
+def game_id(text):
+    # The ID names a folder and the only URL passed to yt-dlp, so accept nothing looser.
+    url = urlparse(text)
+    if url.netloc:
+        path = url.path.split("/")
+        if not url.netloc.endswith(("youtube.com", "youtu.be")):
+            raise ValueError("Not a YouTube link")
+        text = (path[1] if url.netloc.endswith("youtu.be") else
+                path[2] if len(path) > 2 and path[1] in ("shorts", "live") else
+                parse_qs(url.query).get("v", [""])[0])
+    if not ID.fullmatch(text):
+        raise ValueError("Give a YouTube video link or its 11-character ID")
+    return text
+
+
+def seconds(text):
+    value = sum(float(part) * 60 ** i for i, part in enumerate(reversed(text.split(":"))))
+    if value < 0:
+        raise ValueError("Negative time")
+    return value
+
+
+def run(*args):
+    return subprocess.run(list(map(str, args)), check=True, stdout=subprocess.PIPE, text=True).stdout
+
+
+def ffmpeg(*args):
+    if not FFMPEG.exists():
+        raise RuntimeError("No ffmpeg yet. Run get first.")
+    run(FFMPEG, "-hide_banner", "-loglevel", "error", "-y", *args)
+
+
+def source(video):
+    found = [p for p in (VIDEO / video).glob("source.*") if p.suffix not in (".part", ".ytdl")]
+    if not found:
+        raise RuntimeError("No downloaded video. Run get first.")
+    return found[0]
+
+
+def get(video):
+    folder = VIDEO / video
+    folder.mkdir(parents=True, exist_ok=True)
+    if not FFMPEG.exists():
+        # Homebrew's ffmpeg has no drawtext. This static build also decodes AV1.
+        exe = run("uv", "run", "--no-project", "--with", "imageio-ffmpeg", "python", "-c",
+                  "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())").strip()
+        shutil.copy2(exe, FFMPEG)
+    # yt-dlp skips a finished file and resumes a partial one, so get can be rerun.
+    node = ["--js-runtimes", "node"] if shutil.which("node") else []
+    info = run("uvx", "--from", "yt-dlp[default]", "yt-dlp", *node, "--no-playlist", "--no-simulate",
+               "-f", "bv*[height<=1080]/b[height<=1080]/b", "-P", folder, "-o", "source.%(ext)s",
+               "-O", "%(.{id,title,channel,upload_date,duration,chapters,description})j",
+               "https://www.youtube.com/watch?v=" + video)
+    (folder / "info.json").write_text(info)
+    meta = json.loads(info)
+    return [dict(id=video, title=meta.get("title"), duration=meta.get("duration"),
+                 chapters=meta.get("chapters"), source=str(source(video)), info=str(folder / "info.json"))]
+
+
+def sheet(video, start, end, every):
+    span = GRID * GRID * every
+    end = end or start + span
+    folder = VIDEO / video / "sheet"
+    folder.mkdir(parents=True, exist_ok=True)
+    label = ("drawtext=fontfile=%s:text='%%{pts\\:hms}':x=6:y=6:fontsize=22:fontcolor=white:"
+             "box=1:boxcolor=black@0.6" % FONT)
+    made = []
+    with tempfile.TemporaryDirectory(dir=folder) as work:
+        # -copyts keeps the real video time on every tile after seeking. round=up shows the
+        # frame at the label; the default can show one up to half a step later.
+        ffmpeg("-ss", start, "-t", end - start, "-copyts", "-i", source(video), "-vf",
+               f"fps=1/{every}:start_time={start}:round=up,scale=480:-2,{label},"
+               f"tile={GRID}x{GRID}:padding=4:color=white", "-q:v", "3", Path(work) / "%04d.jpg")
+        for i, part in enumerate(sorted(Path(work).iterdir())):
+            first = start + i * span
+            name = folder / f"{every:g}s-{first:07.2f}.jpg"
+            part.replace(name)
+            made.append(dict(sheet=str(name), start=first, end=min(first + span, end)))
+    return made
+
+
+def frame(video, at, crop):
+    folder = VIDEO / video / "frame"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = folder / (f"{at:07.2f}" + "".join(f"-{v}" for v in crop or ()) + ".png")
+    cut = ["-vf", "crop={2}:{3}:{0}:{1}".format(*crop)] if crop else []
+    ffmpeg("-ss", at, "-i", source(video), "-frames:v", "1", *cut, name)
+    return [dict(frame=str(name), at=at)]
+
+
+def parse(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("get").add_argument("video", type=game_id, help="YouTube link or GameID")
+    cmd = sub.add_parser("sheet", help="16 timestamped tiles per sheet")
+    cmd.add_argument("video", type=game_id)
+    cmd.add_argument("start", type=seconds, help="seconds or h:mm:ss.ms")
+    cmd.add_argument("end", type=seconds, nargs="?", help="default: one sheet")
+    cmd.add_argument("--every", type=seconds, default=1.0, help="seconds between tiles")
+    cmd = sub.add_parser("frame", help="one full-size PNG")
+    cmd.add_argument("video", type=game_id)
+    cmd.add_argument("at", type=seconds)
+    cmd.add_argument("--crop", type=int, nargs=4, metavar=("X", "Y", "W", "H"))
+    args = p.parse_args(argv)
+    if args.cmd == "sheet" and (args.every <= 0 or (args.end is not None and args.end <= args.start)):
+        p.error("--every must be positive and end after start")
+    if args.cmd == "frame" and args.crop and (min(args.crop) < 0 or min(args.crop[2:]) == 0):
+        p.error("invalid crop")
+    return args
+
+
+def main():
+    args = parse()
+    if args.cmd == "get":
+        result = get(args.video)
+    elif args.cmd == "sheet":
+        result = sheet(args.video, args.start, args.end, args.every)
+    else:
+        result = frame(args.video, args.at, args.crop)
+    for item in result:
+        print(json.dumps(item, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        sys.exit(str(exc))

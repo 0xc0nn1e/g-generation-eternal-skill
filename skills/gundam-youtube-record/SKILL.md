@@ -1,6 +1,6 @@
 ---
 name: gundam-youtube-record
-description: 用 Chrome 擴充工具逐步分析指定 YouTube 影片中嘅 G Generation Eternal 戰鬥，按 GameID 更新戰術、機師同機體筆記。適用於 /gundam-youtube-record 或 $gundam-youtube-record 加 YouTube 連結。
+description: 將指定 YouTube 影片下載到本機，用帶時間嘅縮圖表同原尺寸截圖逐步分析 G Generation Eternal 戰鬥，按 GameID 更新戰術、機師同機體筆記。適用於 /gundam-youtube-record 或 $gundam-youtube-record 加 YouTube 連結。
 ---
 
 # 逐步記錄 YouTube 戰鬥打法
@@ -8,13 +8,23 @@ description: 用 Chrome 擴充工具逐步分析指定 YouTube 影片中嘅 G Ge
 ## 基本規則
 
 - 全程只分析影片同寫筆記。唔開 BlueStacks、唔用 ADB、唔入遊戲實測。
-- 用 Chrome 擴充工具開玩家提供嘅 YouTube 連結。如果擴充工具提供 Chrome DevTools 操作，用頁面快照定位播放器，再用截圖核對畫面。按需要暫停、慢播、跳到指定時間及逐格睇。逐段由出擊準備睇到結算或片尾。字幕、旁白同文字快照可輔助定位，動作以畫面同結算為準。
+- 喺專案根目錄用 `./scripts/ggen-video` 睇片，唔使開瀏覽器、登入或者睇廣告。佢要 macOS 同 `uv`；`get` 會經 `uv` 攞 yt-dlp 同有 drawtext 嘅 ffmpeg。逐段由出擊準備睇到結算或片尾。片中字幕同作者描述可輔助理解，動作以畫面同結算為準。
 - GameID 用同一條片嘅 YouTube 影片 ID，保留大小寫。由 `watch?v=`、`youtu.be/` 或 `/shorts/` 取出 ID，忽略時間等其他參數。連結指向播放清單時，要確認玩家指定嘅片。欠缺影片連結就問玩家。影片無法播放或畫面被剪走時，記低具體原因同時間，將缺失資料標作未確認。
 - 開始寫之前先查三份現有筆記嘅標題同相同 GameID 段落。用 GameID 更新同一條片嘅紀錄，保留其他影片同既有實戰結果。
 
+## 下載同取畫面
+
+- `./scripts/ggen-video get <連結>` 下載最高 1080p 嘅無聲影片同 `info.json` 到 `.ggen/video/<GameID>/`，印出標題、長度同章節。呢步要上網；喺沙盒入面申請外部執行時，只申請 `["./scripts/ggen-video", "get"]` 前綴。下載可能要幾分鐘，畀夠時間或者放背景。重跑會跳過已完成嘅檔案，未完成就續傳。`info.json` 嘅描述常有作者寫嘅編成同 OP，可作輔助。下載失敗就報告 yt-dlp 嘅原因然後停低。
+- `./scripts/ggen-video sheet <GameID> <開始> [結束] [--every 秒]` 出 4 × 4 縮圖表，每格左上角係影片時間（時:分:秒.毫秒）。預設每秒一格、一張 16 秒；冇寫結束就只出一張。
+- `./scripts/ggen-video frame <GameID> <時間> [--crop X Y W H]` 出 1080p 原尺寸 PNG；`--crop` 用原圖座標切出細字。
+- 時間可以寫秒數或者 `m:ss.ms`。檔案按時間命名，放喺 `.ggen/video/<GameID>/sheet/` 同 `frame/`。`sheet` 同 `frame` 只讀本機檔案，唔使上網。報告進度時講埋睇緊邊張，等玩家可以自己打開對照。
+
 ## 分段睇片
 
-- 先用 Chrome 擴充工具定位播放器，之後沿用同一分頁。優先只截播放器範圍，普通導航用細圖，武器、技能、星數、支援開關同格線要睇原大細。唔好重傳整頁快照或冇變嘅暫停畫面。逐段連續觀看，過場可加速，選單變更、取消、實際出手及敵方應戰慢播逐格對照，唔靠稀疏抽幀推斷。
+1. **總覽**　`sheet <GameID> 0 <長度> --every 5` 一次過出成條片，一張 80 秒，要幾分鐘。用嚟分開編成、OP、武裝等級、每回合各陣營階段同結算。總覽只用嚟分段，唔好由佢推斷動作。
+2. **逐段**　每段用預設每秒一格順住睇。選單變更、取消、實際出手、應戰同支援用 `--every 0.25` 或更細逐格對照，唔靠稀疏抽幀推斷。
+3. **細節**　武器、技能、星數、LV、OP、支援開關同格線用 `frame` 原圖或者 `--crop` 睇。原圖都睇唔清就標「未確認」。
+
 - 每段以完整一部機行動或一次應戰為界。每回合將已核實內容寫入對應 GameID 段落，未確認資料附時間。用 `./scripts/ggen mark gundam-youtube-record 'GameID、片中時間、回合、最後已核實動作、待查時間點'` 記進度；`status gundam-youtube-record` 可讀返。呢兩個子命令只讀寫本機文字，唔連 ADB。冇工具就用筆記續寫。中斷後對返連結同 GameID，從最後一個動作之前少量重疊重睇，避免漏記或重複。
 - 覆核只重開有疑問嘅時間點，同步三份筆記同一段 GameID；完整記錄唔可以因為慳圖而跳過選擇過程。
 

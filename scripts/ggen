@@ -1,30 +1,34 @@
 #!/usr/bin/python3
 """One inspected action per invocation, with bounded local UI checks on macOS."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import secrets
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 
 sys.dont_write_bytecode = True
-from ggen_ui import advance, loading, materials, prompt, similar
+from ggen_ui import COMMIT, advance, busy, clean, loading, located, materials, new_words, prompt, similar
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / ".ggen"
 DEVICE = "127.0.0.1:5555"
 ADB = "/Applications/BlueStacks.app/Contents/MacOS/hd-adb"
 GAME = ("task-clear", "daily-task", "robot-develop", "event-clearap", "event-new",
-        "boss-event-challenge", "boss-event-clearap", "youtube-follow")
+        "boss-event-challenge", "boss-event-clearap", "youtube-follow", "large-battle")
 SKILLS = ["gundam-" + x for x in GAME]
 REQUESTS = {"gundam-task-clear", "gundam-daily-task"}
-AUTO = {"gundam-event-new", "gundam-boss-event-challenge"}
+AUTO = {"gundam-event-new", "gundam-boss-event-challenge", "gundam-large-battle"}
 VIDEO = "gundam-youtube-record"
+LOCATIONS = ROOT / "memory/location.md"
 
 
 def run(*args, timeout=10):
@@ -38,14 +42,25 @@ def native(*args):
     source = ROOT / "scripts/screen.swift"
     digest = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
     binary = DATA / ("screen-" + digest)
+    warm = DATA / ("screen-" + digest + ".warm")
     if not binary.exists():
         with tempfile.TemporaryDirectory(dir=DATA) as work:
             output = Path(work) / "screen"
             run("/usr/bin/swiftc", "-module-cache-path", DATA / "modules",
                 source, "-o", output, timeout=120)
             output.replace(binary)
+    if not warm.exists():
+        # Vision prepares its Japanese model once per binary path (30-60 s); a 6 s
+        # limit would kill it every time and leave OCR unavailable.
+        run(binary, "ocr", args[1], timeout=180)
+        warm.touch()
     timeout = {"scan": 1.5, "ocr": 6}.get(args[0], 10)
-    return json.loads(run(binary, *map(str, args), timeout=timeout))
+    try:
+        return json.loads(run(binary, *map(str, args), timeout=timeout))
+    except subprocess.TimeoutExpired:
+        if args[0] == "ocr":
+            warm.unlink(missing_ok=True)  # The model cache may have been cleared.
+        raise
 
 
 def write_json(path, value):
@@ -70,8 +85,10 @@ def verify_device():
 
 
 def screenshot(path):
-    raw = run(ADB, "-s", DEVICE, "exec-out", "screencap", "-p")
-    if not raw.startswith(b"\x89PNG\r\n\x1a\n") or not raw.endswith(b"IEND\xaeB\x60\x82"):
+    # Raw RGBA saves ~0.2 s a frame: the device is slow to compress a PNG.
+    raw = run(ADB, "-s", DEVICE, "exec-out", "screencap")
+    width, height = struct.unpack_from("<2I", raw) if len(raw) >= 16 else (0, 0)
+    if not width or not height or len(raw) - width * height * 4 not in (12, 16):
         raise RuntimeError("Incomplete screencap")
     path.write_bytes(raw)
     return native("sample", path)
@@ -83,6 +100,17 @@ def recognize(path, fast=False):
     except (subprocess.SubprocessError, ValueError, OSError):
         print("OCR unavailable. Inspect the returned screen.", file=sys.stderr)
         return None
+
+
+def locations():
+    """名稱 → (tap point, label, label point) from the table in memory/location.md."""
+    table = {}
+    for line in LOCATIONS.read_text().splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 3 and all(re.fullmatch(r"\d+,\d+", c) for c in (cells[1], cells[3])):
+            point, near = (tuple(map(int, c.split(","))) for c in (cells[1], cells[3]))
+            table[cells[0]] = point, clean(cells[2]), near
+    return table
 
 
 def within(frame, x, y):
@@ -106,7 +134,7 @@ def checked_input(frame, args):
 class Session:
     def __init__(self, skill, work):
         self.skill = skill
-        self.path = Path(work) / "new.png"
+        self.path = Path(work) / "new.raw"
         self.count = 0
         self.actions = []
         self.reason = "ready"
@@ -129,18 +157,26 @@ class Session:
         deadline = None
         if before:
             time.sleep(0.42)
-        previous = None
+        previous = text = None
         while True:
             self.grab()
             if deadline is None:
                 deadline = time.monotonic() + 6  # Don't count the first Swift build.
             if previous and similar(previous, self.frame):
-                if not loading(self.read(fast=not detailed)):
+                if not busy(self.read(fast=not detailed)):
                     if self.reason == "inspect-ocr-unavailable":
                         return
                     if before and similar(before, self.frame, strict=True):
                         self.reason = "little-change-check-result"
                     return
+            elif previous and time.monotonic() > deadline - 4:
+                # Slides on the ステージ page never stop; settle once the same words show twice.
+                words = recognize(self.path)
+                if (words and text and sum(w["score"] >= 1 for w in words) >= 5 and not busy(words)
+                        and not new_words(text, words) and not new_words(words, text)):
+                    self.words = words
+                    return
+                text = words
             if time.monotonic() >= deadline:
                 self.reason = "unsettled-inspect"
                 return
@@ -158,6 +194,16 @@ class Session:
         self.settle(before, detailed)
         event(skill=self.skill, kind=kind, result=self.reason,
               seconds=round(time.monotonic()-start, 3))
+
+    def chain(self, steps):
+        # Fixed buttons from memory/location.md, each tapped only if its label is in place.
+        for name, point, text, near in steps:
+            if self.reason != "ready":
+                return
+            if not located(self.words, text, *near):
+                self.reason = "inspect-screen"
+                return
+            self.press(["tap", *point], name, detailed=True)
 
     def flow(self, mode, unit=None):
         # At most one request dialogue and one completion overlay, never a purchase.
@@ -213,9 +259,8 @@ class Session:
 
     def save(self):
         full = DATA / "full.png"
-        small = DATA / "view.png"
-        native("preview", self.path, small)
-        self.path.replace(full)
+        small = DATA / "view.jpg"
+        native("preview", self.path, small, full)
         token = secrets.token_hex(4)
         write_json(DATA / "frame.json", dict(self.frame, id=token, skill=self.skill,
                                              time=time.time()))
@@ -252,6 +297,7 @@ def parse():
             group = cmd.add_mutually_exclusive_group()
             group.add_argument("--dialog", action="store_true")
             group.add_argument("--next", metavar="DEVELOPED_UNIT")
+            group.add_argument("--then", action="append", metavar="LOCATION")
         if name == "flow":
             cmd.add_argument("mode", choices=("dialog", "receipt"))
         if name == "watch":
@@ -290,8 +336,17 @@ def execute(args, work):
         raise ValueError("Request routine only")
     if getattr(args, "next", None) and skill not in REQUESTS | {"gundam-robot-develop"}:
         raise ValueError("Development routine only")
-    if args.cmd == "flow" and skill == "gundam-youtube-follow":
+    if (args.cmd == "flow" or getattr(args, "then", None)) and skill == "gundam-youtube-follow":
         raise ValueError("Manual battle only")
+    steps = []
+    table = locations() if getattr(args, "then", None) else {}
+    for name in getattr(args, "then", None) or ():
+        if name not in table:
+            raise ValueError("Unknown location: " + name)
+        point, text, near = table[name]
+        if COMMIT.search(name + text) or not (within(old, *point) and within(old, *near)):
+            raise ValueError("Not a navigation location: " + name)
+        steps.append((name, point, text, near))
     if args.cmd == "watch" and (skill not in AUTO or not 1 <= args.seconds <= 120):
         raise ValueError("Watch requires an AUTO battle and 1–120 seconds")
     verify_device()
@@ -312,6 +367,14 @@ def execute(args, work):
         if same and point:
             same = native("check", DATA / "full.png", session.path, *point,
                           "strict" if strict else "normal")["match"]
+        elif (point and not strict and similar(old, session.frame, point, local=True) and
+              native("check", DATA / "full.png", session.path, *point, "target")["match"]):
+            # Slides, streaks or character art moved elsewhere. Tap only if the target is
+            # unchanged and no new words appeared, i.e. no new page, dialog or loading.
+            with ThreadPoolExecutor(2) as pool:
+                before, after = pool.map(recognize, (DATA / "full.png", session.path))
+            same = None not in (before, after) and not loading(after) and not new_words(before, after)
+            event(skill=skill, check="moving-art", match=same)
         if not same:
             session.reason = "changed-or-expired-no-input"
         elif args.cmd == "five":
@@ -322,7 +385,8 @@ def execute(args, work):
             session.flow(args.mode)
         else:
             session.press(command, args.cmd, detailed=bool(getattr(args, "dialog", False)
-                                                           or getattr(args, "next", None)))
+                                                           or getattr(args, "next", None) or steps))
+            session.chain(steps)
             if getattr(args, "dialog", False):
                 session.flow("dialog")
             if getattr(args, "next", None):
