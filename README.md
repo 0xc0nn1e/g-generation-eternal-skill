@@ -37,7 +37,7 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 > [!IMPORTANT]
 > ここからは**実際のアカウント**を操作します。AP、CAPITAL、強化素材を消費したり、ユニットを納品したりすることがあります。ダイヤ、課金、回復アイテム、貴重な機体や最後の1機が必要な場合は、先に確認します。ロック中または限界突破が星3の機体は納品しません。
 
-最初はキャラリクエストだけを進める `$gundam-task-clear` がおすすめです。**Codex のチャット欄**に入力してください。Claude Code では `/gundam-task-clear` のように、以下の表の `$` を `/` に置き換えます。リンク先の手順書は広東語です。
+最初はキャラリクエストだけを進める `$gundam-task-clear` がおすすめです。**Codex のチャット欄**に入力してください。Claude Code と OpenCode では `/gundam-task-clear` のように、以下の表の `$` を `/` に置き換えます。リンク先の手順書は広東語です。
 
 **位置が固定のボタンは続けて押します。** ゲーム用スキルは [location.md](memory/location.md) の座標で複数のボタンを一度に押し、毎回押す前に画面を撮って文字を確認します。違えばそこで止まり、Codex に戻します。UI が変わったら、`$gundam-daily-task rescan` のようにコマンドの後ろに `rescan` を付けると、一歩ずつ画面を見て表を更新します。手動で対戦を再現する `$gundam-youtube-follow` は続けて押しません。
 
@@ -70,7 +70,7 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 | コマンド | 対象と進め方 |
 | --- | --- |
 | [`$gundam-event-new`](skills/gundam-event-new/SKILL.md) | 一覧の先頭イベントで、未クリアのステージを SPECIAL HARD まで AUTO で進めます。シリーズ部隊は自動編成し、フリー部隊は維持します。 |
-| [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 先頭のイベントが「大規模攻略戦」なら2番目、それ以外は先頭を選びます。HARD 直前の NORMAL を**手持ち AP で可能な限り**スキップします。 |
+| [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 先頭のイベントが「大規模攻略戦」なら2番目、それ以外は先頭を選びます。HARD 直前の NORMAL を**手持ち AP で可能な限り**スキップします。その後「ミッション → イベント」で、赤いひし形が点滅しているイベントのミッション報酬を受け取ります。 |
 | [`$gundam-large-battle`](skills/gundam-large-battle/SKILL.md) | 「大規模攻略戦」の未コンプリート区域を PP の範囲で進めます。初回報酬のある戦闘を優先して AUTO で戦い、交信基地のブースト、コンテナを回り、指定機体の納品で仲間を強化します。AUTO で勝てない戦闘は報告します。補給基地は PP があふれない時に使い、**ダイヤで PP は回復しません**。 |
 | [`$gundam-boss-event-clearap`](skills/gundam-boss-event-clearap/SKILL.md) | 強敵襲来の先頭の敵を EXPERT で最大6回スキップします。回数は全敵で共通です。 |
 | [`$gundam-boss-event-challenge 3`](skills/gundam-boss-event-challenge/SKILL.md) | 左から3体目に挑戦します。番号は `1`〜`4`。省略時は開いている敵のステージセレクトを使い、それ以外では先頭の敵を選びます。 |
@@ -78,13 +78,13 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 | イベントのスキップ | 強敵襲来のステージセレクト |
 | :--- | :--- |
 | [![呪いの終焉のスキップに必要な10 APに対して残り8 AP](screenshot/event-stages.png)](screenshot/event-stages.png) | [![強敵襲来のステージセレクト。CHALLENGEはLv18、EXPERTはスキップ残り0回](screenshot/boss-challenge.png)](screenshot/boss-challenge.png) |
-| この例では残り8 AP、必要量は10 AP。ここで止まり、AP は補充しません。 | 表示中の Lv18 が次の対象とは限りません。難易度設定で初回報酬とクリア状況を調べます。 |
+| この例では残り8 AP、必要量は10 AP。スキップはここまでで、AP は補充しません。 | 表示中の Lv18 が次の対象とは限りません。難易度設定で初回報酬とクリア状況を調べます。 |
 
 CHALLENGE に鍵が付いている場合は、その敵の EXPERT クリアが必要です。必要 AP を伝え、了承を得てから EXPERT に出撃します。初挑戦の敵は Lv12 から始め、負けたら Lv10、Lv5 の順に試します。挑戦済みの敵は、初回報酬にダイヤがある未クリアの最低レベルから。勝利後は次のダイヤ報酬まで進み、敗北または対象がなくなった時点で終了します。上のレベルをクリアすると、未獲得の下位レベルの初回報酬もまとめて獲得できます。
 
 ## 動画攻略
 
-以下は Codex のチャットに入力する例です。Claude Code では先頭の `$` を `/` に置き換えます。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目のコマンドの GameID を差し替えてください。 [Codex のスキル](https://learn.chatgpt.com/docs/build-skills) · [Claude Code のスキル](https://code.claude.com/docs/en/skills)
+以下は Codex のチャットに入力する例です。Claude Code と OpenCode では先頭の `$` を `/` に置き換えます。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目のコマンドの GameID を差し替えてください。 [Codex のスキル](https://learn.chatgpt.com/docs/build-skills) · [Claude Code のスキル](https://code.claude.com/docs/en/skills)
 
 **1．[動画から記録する](skills/gundam-youtube-record/SKILL.md)**　[`scripts/ggen-video`](scripts/ggen-video) で動画をローカルに保存するので、広告は入りません。時刻入りのコマ一覧と原寸フレームで確認し、実際に攻撃・待機した場面を[手順](memory/method.md)に記録します。[パイロット](memory/pilot.md)と[機体・OP](memory/robot.md)のメモも更新します。ゲームには触れません。
 

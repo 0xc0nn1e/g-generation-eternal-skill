@@ -37,7 +37,7 @@ cd g-generation-eternal-skill
 > [!IMPORTANT]
 > 下一步會**實際操作你嘅遊戲帳號**。視乎任務，可能會用 AP、CAPITAL、強化素材，或者交出機體。要用鑽石、真錢、補充道具、珍貴機體或最後一部同款機時，會先問你。鎖咗或者限界突破三星嘅機唔會交。
 
-第一次可以喺 **Codex 對話框**打 `$gundam-task-clear`，只做角色委託。用 Claude Code 嘅話，將下面表格入面嘅 `$` 換成 `/`，例如 `/gundam-task-clear`。撳指令連結可以先睇清楚每個 skill 會做啲乜。
+第一次可以喺 **Codex 對話框**打 `$gundam-task-clear`，只做角色委託。用 Claude Code 或 OpenCode 嘅話，將下面表格入面嘅 `$` 換成 `/`，例如 `/gundam-task-clear`。撳指令連結可以先睇清楚每個 skill 會做啲乜。
 
 **位置固定嘅掣會連撳。** 遊戲 skill 會用 [location.md](memory/location.md) 記低嘅座標，一次過撳幾個掣；每撳一個之前都會截圖核對字，唔啱就停低交返 Codex。遊戲介面有變，就喺指令後面加 `rescan`（例如 `$gundam-daily-task rescan`），逐步睇圖再更新個表。手動重現對戰嘅 `$gundam-youtube-follow` 唔會連撳。
 
@@ -70,7 +70,7 @@ cd g-generation-eternal-skill
 | 指令 | 打邊關、用幾多資源 |
 | --- | --- |
 | [`$gundam-event-new`](skills/gundam-event-new/SKILL.md) | 用 AUTO 打活動列表第一個活動未過嘅關，包括 SPECIAL HARD。會自動編成系列部隊，保留自由部隊。 |
-| [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 揀第一個活動，如果係「大規模攻略戦」就改揀第二個。掃 HARD 前面最後一關 NORMAL，**掃到剩低嘅 AP 唔夠再打一場**。 |
+| [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 揀第一個活動，如果係「大規模攻略戦」就改揀第二個。掃 HARD 前面最後一關 NORMAL，**掃到剩低嘅 AP 唔夠再打一場**。掃完再去「ミッション → イベント」，領晒有紅色閃爍菱形嘅活動任務獎勵。 |
 | [`$gundam-large-battle`](skills/gundam-large-battle/SKILL.md) | 入「大規模攻略戦」，用活動體力 PP 做晒未コンプリート嘅格，首通優先：AUTO 打仗、交信基地加成、コンテナ，再交指定機升活動夥伴。AUTO 打唔贏就報告。補給基地留到 PP 唔會爆上限先攞，**唔會用鑽石補 PP**。 |
 | [`$gundam-boss-event-clearap`](skills/gundam-boss-event-clearap/SKILL.md) | 掃強敵襲來第一個敵人嘅 EXPERT，最多六次。所有敵人共用每日次數。 |
 | [`$gundam-boss-event-challenge 3`](skills/gundam-boss-event-challenge/SKILL.md) | 挑戰由左數第三個敵人。可以指定 `1` 至 `4`。唔填數字就打目前ステージセレクト頁嗰個敵人，未入選關頁就揀第一個。 |
@@ -84,7 +84,7 @@ cd g-generation-eternal-skill
 
 ## 影片攻略
 
-以下兩個例子都係打入 Codex 對話框。用 Claude Code 就將開頭嘅 `$` 換成 `/`。想跟另一條片，就將第一步嘅網址同第二步嘅 GameID 換成嗰條片嘅資料。 [Codex Skills 文件](https://learn.chatgpt.com/docs/build-skills) · [Claude Code Skills 文件](https://code.claude.com/docs/en/skills)
+以下兩個例子都係打入 Codex 對話框。用 Claude Code 或 OpenCode 就將開頭嘅 `$` 換成 `/`。想跟另一條片，就將第一步嘅網址同第二步嘅 GameID 換成嗰條片嘅資料。 [Codex Skills 文件](https://learn.chatgpt.com/docs/build-skills) · [Claude Code Skills 文件](https://code.claude.com/docs/en/skills)
 
 **第一步 · [睇片記低打法](skills/gundam-youtube-record/SKILL.md)**　先用 [`scripts/ggen-video`](scripts/ggen-video) 將片下載到本機，冇廣告。再用有時間標示嘅縮圖表同原尺寸截圖逐段睇，確認機體真係出手或待機先寫入[打法筆記](memory/method.md)。同時更新[機師配搭](memory/pilot.md)同[機體、OP 道具](memory/robot.md)。呢一步唔會入 game。
 
