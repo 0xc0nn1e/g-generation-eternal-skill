@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / ".ggen"
 DEVICE = "127.0.0.1:5555"
 ADB = "/Applications/BlueStacks.app/Contents/MacOS/hd-adb"
-GAME = ("task-clear", "daily-task", "robot-develop", "event-clearap", "event-new",
-        "event-boss", "boss-event-challenge", "boss-event-clearap", "youtube-follow", "large-battle")
+GAME = ("task-clear", "daily-task", "robot-develop", "event-clearap", "story-clearap", "event-new",
+        "event-boss", "boss-event-challenge", "boss-event-clearap", "youtube-follow", "large-battle",
+        "team-setting")
 SKILLS = ["gundam-" + x for x in GAME]
 REQUESTS = {"gundam-task-clear", "gundam-daily-task"}
 AUTO = {"gundam-event-new", "gundam-boss-event-challenge", "gundam-large-battle"}
@@ -334,7 +335,7 @@ def execute(args, work):
     if (args.cmd == "five" or getattr(args, "dialog", False) or
             getattr(args, "mode", "") == "dialog") and skill not in REQUESTS:
         raise ValueError("Request routine only")
-    if getattr(args, "next", None) and skill not in REQUESTS | {"gundam-robot-develop"}:
+    if getattr(args, "next", None) and skill not in REQUESTS | {"gundam-robot-develop", "gundam-team-setting"}:
         raise ValueError("Development routine only")
     if (args.cmd == "flow" or getattr(args, "then", None)) and skill == "gundam-youtube-follow":
         raise ValueError("Manual battle only")

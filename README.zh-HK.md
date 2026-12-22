@@ -41,6 +41,8 @@ cd g-generation-eternal-skill
 
 **位置固定嘅掣會連撳。** 遊戲 skill 會用 [location.md](memory/location.md) 記低嘅座標，一次過撳幾個掣；每撳一個之前都會截圖核對字，唔啱就停低交返 Codex。遊戲介面有變，就喺指令後面加 `rescan`（例如 `$gundam-daily-task rescan`），逐步睇圖再更新個表。手動重現對戰嘅 `$gundam-youtube-follow` 唔會連撳。
 
+**播片同對話會跳過。** 出招後嘅戰鬥動畫、入新關嘅角色對話，見到 SKIP 就撳；劇情對話冇 SKIP 掣就撳 MENU → SKIP。關卡頁用 AP 或券嘅「スキップ」會消耗資源，所以唔包括喺度，會照每個 skill 嘅步驟核對次數同 AP 先撳。
+
 ## 日課同開發
 
 | 指令 | 會做啲乜 |
@@ -48,6 +50,7 @@ cd g-generation-eternal-skill
 | [`$gundam-task-clear`](skills/gundam-task-clear/SKILL.md) | 接最多三張キャラリクエスト，完成要求、交任同領報酬。 |
 | [`$gundam-daily-task`](skills/gundam-daily-task/SKILL.md) | 做每日六個任務領 50 石，領埋活動任務獎勵，再批量跳過 UPGRADE STAGES、做三張角色委託同收禮物。 |
 | [`$gundam-robot-develop`](skills/gundam-robot-develop/SKILL.md) | **先打開你想完成嘅開發路線圖。** 按需要造前置機同升 LV，完成 100% 後領右上角四份獎勵。 |
+| [`$gundam-story-clearap`](skills/gundam-story-clearap/SKILL.md) | 用 AP 掃 MAIN STAGE 故事關。由最尾系列開始，由右至左逐個系列用晒 HARD 關當日次數（每關每日 3 次）。HARD 全部掃完仲有 AP，就由最尾系列最後一關 NORMAL 向前掃，**掃到 AP 唔夠再掃一次**。 |
 
 | 角色委託 | 機體開發 |
 | :--- | :--- |
@@ -65,6 +68,13 @@ cd g-generation-eternal-skill
 
 </details>
 
+| 故事系列列表 | 故事關卡選關頁 |
+| :--- | :--- |
+| [![系列列表分上中下三行，由左至右係 UC、上行閃光のハサウェイ、下行 AGE、NT](screenshot/story-series.png)](screenshot/story-series.png) | [![UC 選關頁，HARD 1 剩 3/3、HARD 2 剩 1/3、HARD 3 同 4 係 0/3](screenshot/story-stages.png)](screenshot/story-stages.png) |
+| 系列分上中下三行。唔理邊一行，淨係按橫向位置由右至左：呢度係 NT → 閃光のハサウェイ → AGE → UC。 | 每關下面嘅「n/3」係今日仲可以掃幾多次。呢度 HARD 3、4 用晒（回数上限），HARD 2 剩 1 次。 |
+
+AP 唔夠掃三次嗰陣，スキップ視窗照樣預設 3 次，AP 會顯示負數。skill 會先減次數，等 AP 唔係負數先執行。
+
 ## 活動同強敵襲來
 
 | 指令 | 打邊關、用幾多資源 |
@@ -72,6 +82,7 @@ cd g-generation-eternal-skill
 | [`$gundam-event-new`](skills/gundam-event-new/SKILL.md) | 用 AUTO 打活動列表第一個活動未過嘅關，包括 SPECIAL HARD。會自動編成系列部隊，保留自由部隊。 |
 | [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 揀第一個活動，如果係「大規模攻略戦」就改揀第二個。掃 HARD 前面最後一關 NORMAL，**掃到剩低嘅 AP 唔夠再打一場**。掃完再去「ミッション → イベント」，領晒有紅色閃爍菱形嘅活動任務獎勵。 |
 | [`$gundam-large-battle`](skills/gundam-large-battle/SKILL.md) | 入「大規模攻略戦」，用活動體力 PP 做晒未コンプリート嘅格，首通優先：AUTO 打仗、交信基地加成、コンテナ，再交指定機升活動夥伴。AUTO 打唔贏就報告。補給基地留到 PP 唔會爆上限先攞，**唔會用鑽石補 PP**。 |
+| [`$gundam-event-boss`](skills/gundam-event-boss/SKILL.md) | 用手上嘅挑戰券掃故事活動「ボスバトル」嘅 EXPERT，每批設最大。出 Rare Boss 就先掃佢，再返 EXPERT，掃到張券唔夠為止。 |
 | [`$gundam-boss-event-clearap`](skills/gundam-boss-event-clearap/SKILL.md) | 掃強敵襲來第一個敵人嘅 EXPERT，最多六次。所有敵人共用每日次數。 |
 | [`$gundam-boss-event-challenge 3`](skills/gundam-boss-event-challenge/SKILL.md) | 挑戰由左數第三個敵人。可以指定 `1` 至 `4`。唔填數字就打目前ステージセレクト頁嗰個敵人，未入選關頁就揀第一個。 |
 
@@ -84,7 +95,7 @@ cd g-generation-eternal-skill
 
 ## 影片攻略
 
-以下兩個例子都係打入 Codex 對話框。用 Claude Code 或 OpenCode 就將開頭嘅 `$` 換成 `/`。想跟另一條片，就將第一步嘅網址同第二步嘅 GameID 換成嗰條片嘅資料。 [Codex Skills 文件](https://learn.chatgpt.com/docs/build-skills) · [Claude Code Skills 文件](https://code.claude.com/docs/en/skills)
+以下兩個例子都係打入 Codex 對話框。用 Claude Code 或 OpenCode 就將開頭嘅 `$` 換成 `/`。想跟另一條片，就將第一步嘅網址同第二、三步嘅 GameID 換成嗰條片嘅資料。 [Codex Skills 文件](https://learn.chatgpt.com/docs/build-skills) · [Claude Code Skills 文件](https://code.claude.com/docs/en/skills)
 
 **第一步 · [睇片記低打法](skills/gundam-youtube-record/SKILL.md)**　先用 [`scripts/ggen-video`](scripts/ggen-video) 將片下載到本機，冇廣告。再用有時間標示嘅縮圖表同原尺寸截圖逐段睇，確認機體真係出手或待機先寫入[打法筆記](memory/method.md)。同時更新[機師配搭](memory/pilot.md)同[機體、OP 道具](memory/robot.md)。呢一步唔會入 game。
 
@@ -92,7 +103,13 @@ cd g-generation-eternal-skill
 $gundam-youtube-record https://www.youtube.com/watch?v=CR8UiXZS4qs
 ```
 
-**第二步 · [用自己隊伍試打](skills/gundam-youtube-follow/SKILL.md)**　GameID 就係 YouTube 影片 ID。先打開對應關卡同配好隊伍，再執行指令。頁頂嗰場已經有筆記，揀得到嗰關就可以直接由呢一步開始。
+**第二步 · [按片砌隊](skills/gundam-team-setting/SKILL.md)**　GameID 就係 YouTube 影片 ID。喺出撃準備照紀錄砌返片入面嘅機體、機師、OP 同支援者。冇嘅機會睇下開唔開發得到；LV、限界突破或者用到嘅武器未夠就補，會用 CAPITAL 同強化素材。要 SP化會先問你；真係攞唔到嘅就揀替代，再話你知。呢一步唔會出擊。
+
+```text
+$gundam-team-setting CR8UiXZS4qs
+```
+
+**第三步 · [用自己隊伍試打](skills/gundam-youtube-follow/SKILL.md)**　先打開對應關卡，用第二步砌好嘅隊伍，再執行指令。頁頂嗰場已經有筆記，揀得到嗰關就可以直接由第二步開始。
 
 ```text
 $gundam-youtube-follow CR8UiXZS4qs

@@ -41,6 +41,8 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 
 **位置が固定のボタンは続けて押します。** ゲーム用スキルは [location.md](memory/location.md) の座標で複数のボタンを一度に押し、毎回押す前に画面を撮って文字を確認します。違えばそこで止まり、Codex に戻します。UI が変わったら、`$gundam-daily-task rescan` のようにコマンドの後ろに `rescan` を付けると、一歩ずつ画面を見て表を更新します。手動で対戦を再現する `$gundam-youtube-follow` は続けて押しません。
 
+**ムービーと会話はスキップします。** 攻撃後の戦闘アニメや新ステージの会話は、SKIP が表示されたら押します。SKIP が出ないストーリー会話は MENU → SKIP を使います。ステージ画面で AP やチケットを使う「スキップ」は消費なので対象外です。各スキルの手順で回数と AP を確認してから押します。
+
 ## 日課と開発
 
 | コマンド | 実行内容 |
@@ -48,6 +50,7 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 | [`$gundam-task-clear`](skills/gundam-task-clear/SKILL.md) | キャラリクエストを最大3件受注し、納品・報告・報酬受取まで進めます。 |
 | [`$gundam-daily-task`](skills/gundam-daily-task/SKILL.md) | デイリー6件を達成してダイヤ50個とイベントミッションの報酬を受け取り、UPGRADE STAGES の一括スキップ、キャラリクエスト3件、プレゼント受取を順に行います。 |
 | [`$gundam-robot-develop`](skills/gundam-robot-develop/SKILL.md) | **先に目的の開発経路図を開いてください。** 前提機体の開発とレベル上げを進め、100%になったら報酬4つを受け取ります。 |
+| [`$gundam-story-clearap`](skills/gundam-story-clearap/SKILL.md) | MAIN STAGE のストーリーを AP でスキップします。最後のシリーズから右→左の順に、各シリーズの HARD の当日回数（1ステージ1日3回）を使い切ります。HARD が終わって AP が残れば、最後のシリーズの最後の NORMAL から前へ、**AP がスキップ1回分を下回るまで**進めます。 |
 
 | キャラリクエスト | 開発経路図 |
 | :--- | :--- |
@@ -65,6 +68,13 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 
 </details>
 
+| ストーリーのシリーズ一覧 | ストーリーのステージセレクト |
+| :--- | :--- |
+| [![シリーズ一覧は上・中・下の3段。左から UC、上段の閃光のハサウェイ、下段の AGE、NT](screenshot/story-series.png)](screenshot/story-series.png) | [![UC のステージセレクト。HARD 1 は残り3/3、HARD 2 は1/3、HARD 3 と 4 は0/3](screenshot/story-stages.png)](screenshot/story-stages.png) |
+| 一覧は上・中・下の3段です。段に関係なく横の位置で右から左へ進みます。この画面では NT → 閃光のハサウェイ → AGE → UC。 | 各ステージの下の「n/3」が当日の残り回数です。HARD 3・4 は使い切り（回数上限）、HARD 2 は残り1回です。 |
+
+AP が3回分に足りなくても、スキップ画面は3回が初期値で、AP がマイナス表示になります。スキルは回数を減らし、AP がマイナスでなくなってから実行します。
+
 ## イベントと強敵襲来
 
 | コマンド | 対象と進め方 |
@@ -72,6 +82,7 @@ Codex でこのフォルダを開きます。プロジェクトを信頼する�
 | [`$gundam-event-new`](skills/gundam-event-new/SKILL.md) | 一覧の先頭イベントで、未クリアのステージを SPECIAL HARD まで AUTO で進めます。シリーズ部隊は自動編成し、フリー部隊は維持します。 |
 | [`$gundam-event-clearap`](skills/gundam-event-clearap/SKILL.md) | 先頭のイベントが「大規模攻略戦」なら2番目、それ以外は先頭を選びます。HARD 直前の NORMAL を**手持ち AP で可能な限り**スキップします。その後「ミッション → イベント」で、赤いひし形が点滅しているイベントのミッション報酬を受け取ります。 |
 | [`$gundam-large-battle`](skills/gundam-large-battle/SKILL.md) | 「大規模攻略戦」の未コンプリート区域を PP の範囲で進めます。初回報酬のある戦闘を優先して AUTO で戦い、交信基地のブースト、コンテナを回り、指定機体の納品で仲間を強化します。AUTO で勝てない戦闘は報告します。補給基地は PP があふれない時に使い、**ダイヤで PP は回復しません**。 |
+| [`$gundam-event-boss`](skills/gundam-event-boss/SKILL.md) | ストーリーイベント「ボスバトル」の EXPERT を、手持ちの挑戦チケットで毎回最大回数スキップします。Rare Boss が出たら先にスキップし、EXPERT に戻ってチケットが足りなくなるまで続けます。 |
 | [`$gundam-boss-event-clearap`](skills/gundam-boss-event-clearap/SKILL.md) | 強敵襲来の先頭の敵を EXPERT で最大6回スキップします。回数は全敵で共通です。 |
 | [`$gundam-boss-event-challenge 3`](skills/gundam-boss-event-challenge/SKILL.md) | 左から3体目に挑戦します。番号は `1`〜`4`。省略時は開いている敵のステージセレクトを使い、それ以外では先頭の敵を選びます。 |
 
@@ -84,7 +95,7 @@ CHALLENGE に鍵が付いている場合は、その敵の EXPERT クリアが�
 
 ## 動画攻略
 
-以下は Codex のチャットに入力する例です。Claude Code と OpenCode では先頭の `$` を `/` に置き換えます。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目のコマンドの GameID を差し替えてください。 [Codex のスキル](https://learn.chatgpt.com/docs/build-skills) · [Claude Code のスキル](https://code.claude.com/docs/en/skills)
+以下は Codex のチャットに入力する例です。Claude Code と OpenCode では先頭の `$` を `/` に置き換えます。別の動画を使う場合は、1つ目のコマンドの URL と、2つ目と3つ目のコマンドの GameID を差し替えてください。 [Codex のスキル](https://learn.chatgpt.com/docs/build-skills) · [Claude Code のスキル](https://code.claude.com/docs/en/skills)
 
 **1．[動画から記録する](skills/gundam-youtube-record/SKILL.md)**　[`scripts/ggen-video`](scripts/ggen-video) で動画をローカルに保存するので、広告は入りません。時刻入りのコマ一覧と原寸フレームで確認し、実際に攻撃・待機した場面を[手順](memory/method.md)に記録します。[パイロット](memory/pilot.md)と[機体・OP](memory/robot.md)のメモも更新します。ゲームには触れません。
 
@@ -92,7 +103,13 @@ CHALLENGE に鍵が付いている場合は、その敵の EXPERT クリアが�
 $gundam-youtube-record https://www.youtube.com/watch?v=CR8UiXZS4qs
 ```
 
-**2．[ゲームで再現する](skills/gundam-youtube-follow/SKILL.md)**　動画 ID がそのまま GameID です。対象ステージを開き、部隊を編成してから実行します。冒頭の例は記録済みなので、対象ステージを選べる間はこの手順から試せます。
+**2．[動画の編成をそろえる](skills/gundam-team-setting/SKILL.md)**　動画 ID がそのまま GameID です。記録をもとに、出撃準備で動画の機体・パイロット・OP・サポーターをそろえます。持っていない機体は開発できるか調べ、LV、限界突破、使う武装の LV が足りなければ CAPITAL と強化素材で強化します。SP化が必要なときは先に確認し、手に入らないものは代わりを選んで報告します。出撃はしません。
+
+```text
+$gundam-team-setting CR8UiXZS4qs
+```
+
+**3．[ゲームで再現する](skills/gundam-youtube-follow/SKILL.md)**　対象ステージを開き、2 でそろえた部隊で実行します。冒頭の例は記録済みなので、対象ステージを選べる間は 2 から試せます。
 
 ```text
 $gundam-youtube-follow CR8UiXZS4qs
