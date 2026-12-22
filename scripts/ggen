@@ -23,7 +23,7 @@ DATA = ROOT / ".ggen"
 DEVICE = "127.0.0.1:5555"
 ADB = "/Applications/BlueStacks.app/Contents/MacOS/hd-adb"
 GAME = ("task-clear", "daily-task", "robot-develop", "event-clearap", "event-new",
-        "boss-event-challenge", "boss-event-clearap", "youtube-follow", "large-battle")
+        "event-boss", "boss-event-challenge", "boss-event-clearap", "youtube-follow", "large-battle")
 SKILLS = ["gundam-" + x for x in GAME]
 REQUESTS = {"gundam-task-clear", "gundam-daily-task"}
 AUTO = {"gundam-event-new", "gundam-boss-event-challenge", "gundam-large-battle"}
